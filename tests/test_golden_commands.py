@@ -19,7 +19,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "tests"))
 
-from golden_specs import FIXTURES, GOLDEN, SPECS  # noqa: E402
+from golden_specs import EXIT_CODES, FIXTURES, GOLDEN, MUTATING, SPECS  # noqa: E402
 
 SCRIPTS = ROOT / "skills" / "loop" / "scripts"
 sys.path.insert(0, str(SCRIPTS))
@@ -79,9 +79,9 @@ class GoldenCommandTests(unittest.TestCase):
                     finally:
                         if temporary is not None:
                             temporary.cleanup()
-                    self.assertIn(
+                    self.assertEqual(
                         completed.returncode,
-                        (0, 1, 3),
+                        EXIT_CODES[name],
                         f"{mode}: {completed.stderr}",
                     )
                     self.assertNotIn(
@@ -94,6 +94,25 @@ class GoldenCommandTests(unittest.TestCase):
                         expected,
                         f"{mode} output drifted for {name}",
                     )
+
+    def test_read_only_specs_are_byte_identical_across_runs(self):
+        for name, spec in SPECS.items():
+            if name in MUTATING:
+                continue
+            with self.subTest(command=name):
+                outputs = []
+                for _ in range(2):
+                    workdir, temporary = self.workdir(spec)
+                    try:
+                        for prelude in spec.get("prelude", ()):
+                            warmup = self.invoke(["-m", "openharness", *prelude], workdir)
+                            self.assertEqual(warmup.returncode, 0, warmup.stderr)
+                        outputs.append(self.invoke(["-m", "openharness", *spec["cli"]], workdir))
+                    finally:
+                        if temporary is not None:
+                            temporary.cleanup()
+                self.assertEqual(outputs[0].stdout, outputs[1].stdout, f"{name} stdout drifted")
+                self.assertEqual(outputs[0].stderr, outputs[1].stderr, f"{name} stderr drifted")
 
     def test_version_and_usage_exit_codes(self):
         fixture = FIXTURES["harness"]

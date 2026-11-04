@@ -105,7 +105,7 @@ openharness select --candidates DIR [--choose cand-a] [--reason TEXT]
                    [--unseal] [--allow-unprobed]
 ```
 
-Candidates are relabelled in content-hash order; the mapping is sealed in `mapping.json`. Choosing requires a reason and, unless `--allow-unprobed` is passed, a probe receipt per candidate. The choice is recorded in `selection.json`.
+Candidates are relabelled in content-hash order; the mapping is sealed in `mapping.json`. Choosing requires a reason and, unless `--allow-unprobed` is passed, a probe receipt for the chosen candidate at `<candidate>.receipt.json` beside it. The choice is recorded in `selection.json`.
 
 ## cases
 

@@ -2,7 +2,7 @@
 description: Declare, lock, measure, and gate a harness change with OpenHarness
 ---
 
-Operate the OpenHarness protocol (OHP RFC-0009 through RFC-0017) on $ARGUMENTS.
+Operate the OpenHarness protocol (OHP RFC-0009 through RFC-0018) on $ARGUMENTS.
 
 Load the `loop` skill and read its `references/openharness.md`,
 `references/contrastive-iteration.md`, `references/measurement.md`, and

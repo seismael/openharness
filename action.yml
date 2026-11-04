@@ -106,7 +106,7 @@ runs:
 
     - name: Comment on the pull request
       if: inputs.comment == 'true' && github.event_name == 'pull_request'
-      uses: actions/github-script@v7
+      uses: actions/github-script@f28e40c7f34bde8b3046d885e986cb6290c5673b # v7
       with:
         script: |
           const fs = require('fs');
@@ -132,3 +132,10 @@ runs:
           } else {
             await github.rest.issues.createComment({ owner, repo, issue_number, body });
           }
+
+    - name: Fail when the report is not clean
+      if: steps.measure.outputs.ok != 'true'
+      shell: bash
+      run: |
+        echo "::error::openharness report failed; see the written report"
+        exit 1

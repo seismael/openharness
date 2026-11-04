@@ -29,21 +29,7 @@ CLASSES = (
 
 
 def bounded(payload: dict[str, Any]) -> str:
-    text = jsonio.compact(payload)
-    if jsonio.byte_size(text) <= jsonio.MAX_BYTES:
-        return text
-    trimmed = {
-        "schema": payload["schema"],
-        "iterations": payload["iterations"],
-        "failures": payload["failures"],
-        "rate": payload["rate"],
-        "classes": payload["classes"],
-        "repeated": payload["repeated"],
-        "counts": payload["counts"],
-        "ok": payload["ok"],
-        "truncated": True,
-    }
-    return jsonio.compact(trimmed)
+    return jsonio.bounded(payload, (jsonio.shrink,))
 
 
 def classify(entries: list[dict[str, Any]], recurrence: int = 2) -> dict[str, Any]:

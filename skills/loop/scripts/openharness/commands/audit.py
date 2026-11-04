@@ -24,30 +24,26 @@ def configure(parser: argparse.ArgumentParser) -> None:
     )
 
 
+def _reduce(receipt: dict[str, Any]) -> dict[str, Any]:
+    """Keep the verdict, totals, counts, and a bounded component/finding sample."""
+    reduced = jsonio.shrink(receipt, list_limit=4, text_limit=128)
+    reduced["components"] = [
+        {key: item.get(key) for key in ("id", "kind", "enabled", "always_on", "tokens")}
+        for item in receipt.get("components", [])[:4]
+    ]
+    dropped = len(receipt.get("findings", [])) - len(reduced.get("findings", []))
+    if dropped > 0:
+        reduced["dropped_findings"] = int(reduced.get("dropped_findings") or 0) + dropped
+        reduced["truncated"] = True
+    return reduced
+
+
 def serialize(receipt: dict[str, Any]) -> str:
     """Emit the smallest receipt that still reports the verdict, capped at 2500 bytes."""
     payload = jsonio.compact(receipt)
     if jsonio.byte_size(payload) <= MAX_RECEIPT_BYTES:
         return payload
-    findings = receipt["findings"]
-    while len(findings) > 1:
-        findings.pop()
-        receipt["dropped_findings"] += 1
-        receipt["truncated"] = True
-        payload = jsonio.compact(receipt)
-        if jsonio.byte_size(payload) <= MAX_RECEIPT_BYTES:
-            return payload
-    minimal = {
-        "schema": receipt["schema"],
-        "manifest": receipt["manifest"],
-        "fingerprint": receipt["fingerprint"],
-        "totals": receipt["totals"],
-        "counts": receipt["counts"],
-        "truncated": True,
-        "dropped_findings": len(receipt["findings"]) + receipt["dropped_findings"],
-        "ok": receipt["ok"],
-    }
-    return jsonio.compact(minimal)
+    return jsonio.bounded(receipt, (_reduce,))
 
 
 def run(args: argparse.Namespace) -> int:

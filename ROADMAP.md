@@ -9,20 +9,18 @@ the question it answers and the artifact that proves it.
 
 - Packaged `openharness` CLI, stable exit codes, compatibility shims.
 - `harness.lock`, `openharness plan`, `openharness init`.
+- Context budget: resident, loadable, and executable layers with per-kind
+  totals, largest components, and named levers (`openharness context`, RFC-0017).
 - Composed report in JSON, Markdown, SARIF, and JUnit.
 - GitHub Action and PyPI release with provenance.
 
 **Proof:** editing one line of an always-on instruction produces a correct,
 attributed drift failure; the action is green on this repository.
 
-## v0.3 — context budget and rendering
+## v0.3 — rendering
 
-**Question:** where does the context budget actually go, and can one declaration
-drive several hosts?
+**Question:** can one declaration drive several hosts?
 
-- Context budget: resident, loadable, and executable layers with per-kind
-  totals, largest components, and named levers — shipped as `openharness
-  context` (RFC-0017).
 - `openharness render --target claude,codex,cursor,gemini,opencode`.
 - Byte-stable rendered configuration and `--check` to catch hand edits.
 - JUnit/SARIF enrichment from the context receipt.
@@ -38,7 +36,7 @@ edit is caught by `--check`.
 - Paired repeats, minimum detectable effect, sequential stopping for binary
   cases, and a Pareto archive over quality, cost, and latency.
 - A compounding metric in telemetry.
-- RFC-0018 (transfer and validity), RFC-0019 (rendering).
+- RFC-0019 (transfer and validity), RFC-0020 (rendering).
 
 **Proof:** a published cross-host transfer study with reproducible receipts.
 

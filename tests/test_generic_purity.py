@@ -120,6 +120,11 @@ class GenericPurityTests(unittest.TestCase):
             "Domain leakage detected in templates:\n" + "\n".join(violations),
         )
 
+    def test_regex_detects_a_planted_violation(self):
+        """A broken or emptied pattern must fail loudly instead of staying green."""
+        self.assertTrue(FORBIDDEN_DOMAIN_PATTERNS)
+        self.assertIsNotNone(REGEX.search("USDT"))
+
 
 if __name__ == "__main__":
     unittest.main()

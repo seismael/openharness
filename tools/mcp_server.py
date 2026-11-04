@@ -9,6 +9,7 @@ import json
 import os
 import sys
 from pathlib import Path
+from typing import Any
 
 
 def get_loop_dir(root: Path) -> Path:
@@ -88,14 +89,14 @@ def tool_loop_verify(root: Path, _args: dict) -> dict:
     profile_file = get_loop_dir(root) / "knowledge" / "profile.yaml"
     if not profile_file.is_file():
         return {"error": "Missing profile.yaml in knowledge/"}
-    # Return verification contract details
     return {
-        "status": "ready",
-        "message": "Execute pipeline commands defined in profile.yaml under projection wrapping (suppressing stdout). Commit candidate changes before running.",
+        "status": "declared",
+        "verified": False,
+        "message": "This surface does not execute the pipeline. Run the commands declared in profile.yaml under projection wrapping, then record the receipt.",
     }
 
 
-TOOLS = {
+TOOLS: dict[str, dict[str, Any]] = {
     "loop_status": {
         "description": "Inspect active champion, iteration, current front, and status of the autonomous loop.",
         "inputSchema": {"type": "object", "properties": {}},
@@ -172,7 +173,7 @@ def handle_request(request: dict, root: Path) -> dict:
     }
 
 
-def main():
+def main() -> None:
     root = Path(
         os.environ.get("AGENTIC_LOOP_ROOT", os.environ.get("OPENLOOP_ROOT", os.getcwd()))
     ).resolve()

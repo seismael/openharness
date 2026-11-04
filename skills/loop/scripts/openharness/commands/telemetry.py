@@ -130,20 +130,7 @@ def summarize(
 
 
 def bounded(payload: dict[str, Any]) -> str:
-    text = jsonio.compact(payload)
-    if jsonio.byte_size(text) <= jsonio.MAX_BYTES:
-        return text
-    minimal = {
-        "schema": payload["schema"],
-        "direction": payload["direction"],
-        "iterations": payload["iterations"],
-        "decisions": payload["decisions"],
-        "contrasts": payload["contrasts"],
-        "cost": payload["cost"],
-        "gain_total": payload["gain_total"],
-        "truncated": True,
-    }
-    return jsonio.compact(minimal)
+    return jsonio.bounded(payload, (jsonio.shrink,))
 
 
 def configure(parser: argparse.ArgumentParser) -> None:

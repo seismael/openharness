@@ -149,9 +149,22 @@ def load_lock(path: str | Path) -> dict[str, Any]:
         raise DeclarationError("lock must be a JSON object")
     if document.get("schema") != LOCK:
         raise DeclarationError(f"lock schema must be {LOCK}")
-    for key in ("fingerprint", "components", "declarations"):
-        if key not in document:
-            raise DeclarationError(f"lock is missing '{key}'")
+    fingerprint = document.get("fingerprint")
+    if not isinstance(fingerprint, str) or not fingerprint:
+        raise DeclarationError("lock fingerprint must be a non-empty string")
+    components = document.get("components")
+    if not isinstance(components, list):
+        raise DeclarationError("lock components must be an array")
+    for item in components:
+        if not isinstance(item, dict) or not isinstance(item.get("id"), str):
+            raise DeclarationError("lock components must be objects with a string id")
+        if not isinstance(item.get("files", []), list):
+            raise DeclarationError(f"lock component {item['id']} files must be an array")
+    declarations = document.get("declarations")
+    if not isinstance(declarations, dict) or not all(
+        isinstance(item, dict) for item in declarations.values()
+    ):
+        raise DeclarationError("lock declarations must be an object of objects")
     return document
 
 

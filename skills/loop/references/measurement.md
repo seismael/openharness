@@ -35,6 +35,9 @@ python "scripts/openharness_cases.py" --cases cases.json --workdir . \
   --receipt probes/it-7.receipt.json --fingerprint "$(python scripts/openharness_audit.py --manifest harness.json --fingerprint-only | python -c 'import json,sys;print(json.load(sys.stdin)["fingerprint"])')"
 ```
 
+`select` looks for the adopted candidate's receipt at `<candidate>.receipt.json` beside the
+candidate, so write the probe there when that candidate may be chosen.
+
 Exit `0` means every declared predicate held, `1` means something failed, timed out, or could
 not start, and `2` means the declaration itself is wrong — in which case nothing ran.
 

@@ -1,6 +1,6 @@
 # Schemas and declarations
 
-OpenHarness uses JSON, not YAML, for every declaration it evaluates. That keeps the runtime standard-library only and makes the documents directly testable. Normative JSON Schemas live in [`docs/standards/schemas/`](standards/schemas/).
+The OpenHarness CLI evaluates JSON declarations only. That keeps the runtime standard-library only and makes the documents directly testable. The loop layer's `profile.yaml` is a separate YAML seam, validated against its JSON Schema by an implementation that supplies a YAML parser. Normative JSON Schemas live in [`docs/standards/schemas/`](standards/schemas/).
 
 ## `harness.json` — the surface
 

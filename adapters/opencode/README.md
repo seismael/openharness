@@ -74,7 +74,7 @@ can be launched for a read-only proposal pass; it cannot edit files.
 
 ## Enforcement matrix
 
-Every mechanism in OHP RFC-0009…0015 is bound to one artifact and one enforcement level.
+Every mechanism in OHP RFC-0009…0018 is bound to one artifact and one enforcement level.
 `native` means the host enforces it, `adapter` means the command or agent enforces it
 deterministically, `documented` means the host cannot enforce it and this table says so.
 

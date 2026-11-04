@@ -110,7 +110,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - uses: seismael/openharness@v1
+      - uses: seismael/openharness@v0.2.0
         with:
           manifest: harness.json
           requirements: requirements.json

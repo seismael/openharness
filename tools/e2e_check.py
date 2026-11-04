@@ -32,7 +32,7 @@ FAILURES = []
 CHECKS = 0
 
 
-def check(label, condition, detail=""):
+def check(label: str, condition: object, detail: str = "") -> None:
     global CHECKS
     CHECKS += 1
     if condition:
@@ -42,7 +42,12 @@ def check(label, condition, detail=""):
         print(f"FAIL {label}: {detail}")
 
 
-def run(argv, cwd, env=None, timeout=900):
+def run(
+    argv: list[str],
+    cwd: Path,
+    env: dict[str, str] | None = None,
+    timeout: int = 900,
+) -> subprocess.CompletedProcess[str]:
     merged = dict(os.environ)
     merged["PYTHONIOENCODING"] = "utf-8"
     merged["PYTHONDONTWRITEBYTECODE"] = "1"
@@ -60,18 +65,18 @@ def run(argv, cwd, env=None, timeout=900):
     )
 
 
-def venv_python(directory):
+def venv_python(directory: Path) -> Path:
     base = Path(directory) / ("Scripts" if os.name == "nt" else "bin")
     return base / ("python.exe" if os.name == "nt" else "python")
 
 
-def copy_fixture(name):
+def copy_fixture(name: str) -> Path:
     target = WORK / name
     shutil.copytree(FIXTURE, target)
     return target
 
 
-def version_of(python):
+def version_of(python: Path) -> str:
     return run(
         [str(python), "-c", "import openharness; print(openharness.__version__)"], WORK
     ).stdout.strip()
@@ -121,16 +126,26 @@ def main(args: argparse.Namespace) -> int:
         ),
     )
     metadata = next((name for name in names if name.endswith(".dist-info/METADATA")), None)
+    check("wheel contains METADATA", metadata is not None)
     if metadata:
-        with zipfile.ZipFile(wheel) as archive:
-            text = archive.read(metadata).decode("utf-8")
-        check("metadata requires Python >= 3.10", "Requires-Python: >=3.10" in text, text[:300])
-        check("metadata declares typed package", "Typing :: Typed" in text)
+        try:
+            with zipfile.ZipFile(wheel) as archive:
+                text = archive.read(metadata).decode("utf-8")
+        except (KeyError, zipfile.BadZipFile, UnicodeDecodeError) as error:
+            check("wheel metadata is readable", False, str(error))
+        else:
+            check("metadata requires Python >= 3.10", "Requires-Python: >=3.10" in text, text[:300])
+            check("metadata declares typed package", "Typing :: Typed" in text)
     entry = next((name for name in names if name.endswith(".dist-info/entry_points.txt")), None)
+    check("wheel contains entry_points.txt", entry is not None)
     if entry:
-        with zipfile.ZipFile(wheel) as archive:
-            text = archive.read(entry).decode("utf-8")
-        check("console script entry point", "openharness = openharness.cli:main" in text, text)
+        try:
+            with zipfile.ZipFile(wheel) as archive:
+                text = archive.read(entry).decode("utf-8")
+        except (KeyError, zipfile.BadZipFile, UnicodeDecodeError) as error:
+            check("wheel entry points are readable", False, str(error))
+        else:
+            check("console script entry point", "openharness = openharness.cli:main" in text, text)
 
     # Clean environment installed from the wheel only.
     env_a = WORK / "venv_wheel"
@@ -604,7 +619,7 @@ def main(args: argparse.Namespace) -> int:
     return finish()
 
 
-def finish():
+def finish() -> int:
     print(f"\n{CHECKS} checks, {len(FAILURES)} failures")
     for failure in FAILURES:
         print(f"FAILED {failure}")

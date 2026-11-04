@@ -21,7 +21,7 @@ wheel and an sdist are published for every tagged release, with build provenance
 Install the GitHub Action by referencing the repository at a major tag:
 
 ```yaml
-- uses: seismael/openharness@v1
+- uses: seismael/openharness@v0.2.0
   with:
     manifest: harness.json
     requirements: requirements.json

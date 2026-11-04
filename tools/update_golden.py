@@ -18,7 +18,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "tests"))
 
-from golden_specs import FIXTURES, GOLDEN, SPECS  # noqa: E402
+from golden_specs import EXIT_CODES, FIXTURES, GOLDEN, SPECS  # type: ignore[import-not-found]  # noqa: E402
 
 SCRIPTS = ROOT / "skills" / "loop" / "scripts"
 
@@ -64,8 +64,11 @@ def run_spec(name: str, spec: dict) -> str:
         else:
             argv = ["-m", "openharness", *spec["cli"]]
         completed = invoke(argv, workdir)
-        if completed.returncode not in (0, 1, 3):
-            raise SystemExit(f"{name} exited {completed.returncode}: {completed.stderr}")
+        if completed.returncode != EXIT_CODES[name]:
+            raise SystemExit(
+                f"{name} exited {completed.returncode}, expected {EXIT_CODES[name]}: "
+                f"{completed.stderr}"
+            )
         if "Traceback (most recent call last)" in completed.stderr:
             raise SystemExit(f"{name} raised an exception:\n{completed.stderr}")
         return normalize(completed.stdout, workdir)

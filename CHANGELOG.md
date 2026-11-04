@@ -20,6 +20,11 @@ All notable changes to this project are documented here. The format follows
   command, exit code, format, and workflow, emulates the composite action and
   skill bundle, and proves committed bytes on a clean clone. `--quick` keeps the
   fast legs, and CI runs it on every push and pull request.
+- RFC-0018 mutation exactness, its OpenCode runtime guard, the managed policy
+  installer, and the policy conformance checker.
+- `tools/check_version.py` and `requirements-dev.txt`: one declared version
+  across every metadata surface, and a pinned, reproducible development
+  toolchain.
 
 ### Changed
 
@@ -54,14 +59,25 @@ All notable changes to this project are documented here. The format follows
   the configured path.
 - The hardlink guard is simulated with a proxy that preserves platform stat
   attributes, so the Windows test no longer fails on `st_file_attributes`.
+- Audit receipts report the declared relative `root`, and case receipts no
+  longer carry wall-clock milliseconds, so identical inputs stay byte-identical.
+- Absolute, drive-qualified, and `..` manifest paths are rejected with exit `2`;
+  markdown links that escape the manifest root are reported instead of probed.
+- `select` requires a probe receipt only for the chosen candidate, lock loading
+  validates field types, policy path globs are case-sensitive on every host, and
+  `verify` rejects string case lists and boolean metrics.
+- Release publishing now depends on the full validation workflow and on the tag
+  matching the declared version; every action is pinned by commit SHA.
+- The Claude plugin metadata declares the shipped version and no longer
+  advertises command files that do not exist.
 
 ## [0.2.0] - 2026-10-24
 
 ### Added
 
-- A single `openharness` command with twelve subcommands: `init`, `lock`,
-  `plan`, `audit`, `verify`, `select`, `cases`, `telemetry`, `inventory`,
-  `failures`, `policy`, and `report`.
+- A single `openharness` command with thirteen subcommands: `init`, `lock`,
+  `plan`, `audit`, `context`, `verify`, `select`, `cases`, `telemetry`,
+  `inventory`, `failures`, `policy`, and `report`.
 - `harness.lock`: a content-addressed lockfile covering the harness
   fingerprint, per-component file hashes and token estimates, budget, and the
   hashes of the policy, cases, and requirements declarations (RFC-0016).

@@ -446,7 +446,11 @@ class ProtocolSeriesConformanceTests(unittest.TestCase):
             "openharness_policy",
         ):
             self.assertTrue((scripts / f"{name}.py").is_file(), f"missing {name}.py")
-            self.assertTrue((scripts / f"test_{name}.py").is_file(), f"missing test_{name}.py")
+            suite = scripts / f"test_{name}.py"
+            self.assertTrue(suite.is_file(), f"missing test_{name}.py")
+            self.assertIn(
+                "def test_", suite.read_text(encoding="utf-8"), f"no tests in {suite.name}"
+            )
 
     def test_references_are_linked_from_the_skill(self):
         skill = self.read("skills/loop/SKILL.md")

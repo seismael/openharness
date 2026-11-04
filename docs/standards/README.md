@@ -55,7 +55,7 @@ The standard is organized as a modular series of Request for Comments (RFCs):
 
 Formal machine-readable JSON schemas validating OHP compliant repositories:
 
-- [`schemas/profile.schema.json`](schemas/profile.schema.json): Schema for repository declarative seam (`profile.yaml`).
+- [`schemas/profile.schema.json`](schemas/profile.schema.json): Schema for the repository declarative seam (`profile.yaml`), validated after YAML parsing by the loop implementation.
 - [`schemas/loop.schema.json`](schemas/loop.schema.json): Schema for the active loop runtime state (`loop.json`).
 - [`schemas/journal.schema.json`](schemas/journal.schema.json): Schema for the append-only chronological audit ledger (`journal.jsonl`).
 - [`schemas/coverage.schema.json`](schemas/coverage.schema.json): Schema for the 12-front breadth coverage ledger (`coverage.json`).

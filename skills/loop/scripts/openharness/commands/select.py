@@ -3,13 +3,12 @@
 from __future__ import annotations
 
 import argparse
-import json
 from pathlib import Path
 from typing import Any
 
 from .. import jsonio
 from ..digest import sha256_file
-from ..errors import EXIT_FINDINGS, EXIT_OK, EXIT_USAGE
+from ..errors import EXIT_FINDINGS, EXIT_OK, EXIT_USAGE, OpenHarnessError
 from ..schemas import SELECTION
 
 HELP = "anonymize candidates and record a choice"
@@ -20,18 +19,7 @@ CONTRACT = SELECTION
 
 
 def bounded(payload: dict[str, Any]) -> str:
-    return jsonio.bounded(payload, (_drop_candidates,))
-
-
-def _drop_candidates(payload: dict[str, Any]) -> dict[str, Any]:
-    return {
-        "schema": payload.get("schema"),
-        "candidates": payload.get("candidates", [])[:8],
-        "count": payload.get("count"),
-        "chosen": payload.get("chosen"),
-        "ok": payload.get("ok"),
-        "truncated": True,
-    }
+    return jsonio.bounded(payload, (jsonio.shrink,))
 
 
 def discover(directory: Path) -> list[Path]:
@@ -59,10 +47,15 @@ def anonymize(files: list[Path]) -> dict[str, dict[str, Any]]:
     return anon
 
 
-def receipts_present(files: list[Path]) -> list[str]:
-    return [
-        path.name for path in files if not path.with_name(path.name + ".receipt.json").is_file()
-    ]
+def missing_receipt(directory: Path, chosen: str) -> list[str]:
+    """Return the chosen candidate when its probe receipt is absent."""
+    name = chosen
+    mapping_path = directory / "mapping.json"
+    if mapping_path.is_file():
+        mapping = jsonio.read_json(mapping_path, "mapping")
+        if isinstance(mapping, dict) and isinstance(mapping.get(chosen), str):
+            name = mapping[chosen]
+    return [] if (directory / f"{name}.receipt.json").is_file() else [name]
 
 
 def configure(parser: argparse.ArgumentParser) -> None:
@@ -90,7 +83,15 @@ def run(args: argparse.Namespace) -> int:
         if not mapping_path.is_file():
             print(jsonio.spaced({"schema": CONTRACT, "ok": False, "error": "no seal"}))
             return EXIT_USAGE
-        print(mapping_path.read_text(encoding="utf-8-sig").strip())
+        try:
+            print(mapping_path.read_text(encoding="utf-8-sig").strip())
+        except OSError as error:
+            print(
+                jsonio.spaced(
+                    {"schema": CONTRACT, "ok": False, "error": f"cannot read seal: {error}"}
+                )
+            )
+            return EXIT_USAGE
         return EXIT_OK
 
     files = discover(directory)
@@ -122,7 +123,16 @@ def run(args: argparse.Namespace) -> int:
         print(bounded(selection))
         return EXIT_OK
 
-    selection = json.loads(selection_path.read_text(encoding="utf-8-sig"))
+    try:
+        selection = jsonio.read_json(selection_path, "selection")
+    except OpenHarnessError as error:
+        print(jsonio.spaced({"schema": CONTRACT, "ok": False, "error": error.message}))
+        return EXIT_USAGE
+    if not isinstance(selection, dict):
+        print(
+            jsonio.spaced({"schema": CONTRACT, "ok": False, "error": "selection must be an object"})
+        )
+        return EXIT_USAGE
     if not args.choose:
         print(bounded(selection))
         return EXIT_OK
@@ -143,7 +153,11 @@ def run(args: argparse.Namespace) -> int:
         print(jsonio.spaced({"schema": CONTRACT, "ok": False, "error": "reason required"}))
         return EXIT_USAGE
 
-    missing = receipts_present(files)
+    try:
+        missing = missing_receipt(directory, args.choose)
+    except OpenHarnessError as error:
+        print(jsonio.spaced({"schema": CONTRACT, "ok": False, "error": error.message}))
+        return EXIT_USAGE
     if missing and not args.allow_unprobed:
         print(
             jsonio.spaced(
@@ -162,7 +176,15 @@ def run(args: argparse.Namespace) -> int:
     selection["mode"] = "existing-output"
     selection["unproven"] = bool(missing)
     selection["ok"] = True
-    selection_path.write_text(jsonio.pretty(selection) + "\n", encoding="utf-8", newline="\n")
+    try:
+        jsonio.write_text(selection_path, jsonio.pretty(selection) + "\n")
+    except OSError as error:
+        print(
+            jsonio.spaced(
+                {"schema": CONTRACT, "ok": False, "error": f"cannot write selection: {error}"}
+            )
+        )
+        return EXIT_USAGE
     print(bounded(selection))
     return EXIT_OK
 

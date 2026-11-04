@@ -1,6 +1,6 @@
 repos:
   - repo: https://github.com/astral-sh/ruff-pre-commit
-    rev: v0.9.10
+    rev: v0.17.3
     hooks:
       - id: ruff
         args: [--fix]
@@ -15,5 +15,15 @@ repos:
       - id: lockfile
         name: harness lockfile is current
         entry: python -B skills/loop/scripts/openharness_cli.py lock --check
+        language: system
+        pass_filenames: false
+      - id: metadata-versions
+        name: release metadata agrees
+        entry: python -B tools/check_version.py
+        language: system
+        pass_filenames: false
+      - id: mypy
+        name: type-check
+        entry: mypy
         language: system
         pass_filenames: false

@@ -12,6 +12,7 @@ import re
 from pathlib import Path
 from typing import Any
 
+from . import jsonio
 from .digest import fingerprint_from_hashes, relative_path, sha256_bytes
 from .errors import DeclarationError
 from .receipts import count_severities, finding
@@ -20,7 +21,7 @@ from .schemas import KINDS, MANIFEST, RECEIPT
 MANIFEST_SCHEMA = MANIFEST
 RECEIPT_SCHEMA = RECEIPT
 
-MAX_RECEIPT_BYTES = 2500
+MAX_RECEIPT_BYTES = jsonio.MAX_BYTES
 CHARS_PER_TOKEN = 4
 MAX_FINDINGS_PER_COMPONENT = 10
 DUPLICATE_MIN_CHARS = 40
@@ -43,6 +44,17 @@ def normalize(line: str) -> str:
     return " ".join(line.split()).lower()
 
 
+def unsafe_relative(value: str) -> bool:
+    """True when a declared relative path can escape the manifest directory."""
+    candidate = Path(value)
+    return (
+        candidate.is_absolute()
+        or bool(candidate.drive)
+        or value.startswith(("/", "\\"))
+        or ".." in candidate.parts
+    )
+
+
 def load_manifest(path: str | Path) -> tuple[dict[str, Any] | None, str | None]:
     """Return ``(manifest, error_message)``."""
     try:
@@ -55,6 +67,11 @@ def load_manifest(path: str | Path) -> tuple[dict[str, Any] | None, str | None]:
         return None, "manifest must be a JSON object"
     if data.get("schema") != MANIFEST:
         return None, f"manifest schema must be {MANIFEST}"
+    root_value = data.get("root", ".")
+    if not isinstance(root_value, str) or not root_value.strip():
+        return None, "root must be a non-empty string"
+    if unsafe_relative(root_value):
+        return None, "root must be a relative path inside the manifest directory"
     components = data.get("components")
     if not isinstance(components, list) or not components:
         return None, "manifest requires a non-empty components array"
@@ -83,6 +100,12 @@ def load_manifest(path: str | Path) -> tuple[dict[str, Any] | None, str | None]:
                 None,
                 f"component {identifier} requires a non-empty paths array of strings",
             )
+        for pattern in paths:
+            if unsafe_relative(pattern):
+                return (
+                    None,
+                    f"component {identifier} path must be relative: {pattern}",
+                )
         names = component.get("trigger_names")
         if names is not None and (
             not isinstance(names, list) or not all(isinstance(item, str) for item in names)
@@ -207,7 +230,18 @@ def measure(
                 for target in markdown_links(text):
                     if missing >= MAX_FINDINGS_PER_COMPONENT:
                         break
-                    if not (path.parent / target).exists():
+                    resolved = (path.parent / target).resolve()
+                    if root != resolved and root not in resolved.parents:
+                        missing += 1
+                        findings.append(
+                            finding(
+                                "link.outside",
+                                "warn",
+                                identifier,
+                                f"{path.name} -> {target}",
+                            )
+                        )
+                    elif not resolved.exists():
                         missing += 1
                         findings.append(
                             finding(
@@ -302,7 +336,7 @@ def measure(
     receipt = {
         "schema": RECEIPT,
         "manifest": manifest.get("name", manifest_file.stem),
-        "root": str(root),
+        "root": str(manifest.get("root", ".")).replace("\\", "/"),
         "fingerprint": fingerprint_from_hashes(
             {path: item["sha256"] for path, item in stats.items()}
         ),

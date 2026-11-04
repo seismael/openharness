@@ -105,7 +105,7 @@ def matches(rule: dict[str, Any], request: dict[str, Any]) -> bool:
         if request.get("path") is None:
             return False
         normalized = request["path"].replace("\\", "/")
-        if not fnmatch.fnmatch(normalized, match["path_glob"]):
+        if not fnmatch.fnmatchcase(normalized, match["path_glob"]):
             return False
     if "command_regex" in match:
         if request.get("command") is None:
@@ -138,12 +138,7 @@ def evaluate(policy: dict[str, Any], request: dict[str, Any]) -> dict[str, Any]:
 
 
 def bounded(payload: dict[str, Any]) -> str:
-    text = jsonio.compact(payload)
-    if jsonio.byte_size(text) <= jsonio.MAX_BYTES:
-        return text
-    payload["matched"] = payload["matched"][:4]
-    payload["truncated"] = True
-    return jsonio.compact(payload)
+    return jsonio.bounded(payload, (jsonio.shrink,))
 
 
 def configure(parser: argparse.ArgumentParser) -> None:

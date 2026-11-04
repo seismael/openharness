@@ -11,7 +11,7 @@ from openharness.commands.select import (
     configure,
     discover,
     main,
-    receipts_present,
+    missing_receipt,
 )
 
 __all__ = [
@@ -20,7 +20,7 @@ __all__ = [
     "configure",
     "discover",
     "main",
-    "receipts_present",
+    "missing_receipt",
 ]
 
 if __name__ == "__main__":

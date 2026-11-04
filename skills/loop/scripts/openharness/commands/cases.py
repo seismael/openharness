@@ -5,7 +5,6 @@ from __future__ import annotations
 import argparse
 import json
 import subprocess
-import time
 from pathlib import Path
 from typing import Any
 
@@ -171,7 +170,6 @@ def evaluate(case: dict[str, Any], workdir: Path) -> dict[str, Any]:
     command = case["command"]
     timeout = case.get("timeout_s", DEFAULT_TIMEOUT)
     expect = case.get("expect", {})
-    started = time.perf_counter()
     record: dict[str, Any] = {"id": identifier, "status": "fail", "detail": ""}
     try:
         completed = subprocess.run(
@@ -187,15 +185,12 @@ def evaluate(case: dict[str, Any], workdir: Path) -> dict[str, Any]:
     except subprocess.TimeoutExpired:
         record["status"] = "timeout"
         record["detail"] = f"exceeded {timeout}s"
-        record["ms"] = int((time.perf_counter() - started) * 1000)
         return record
     except OSError as error:
         record["status"] = "error"
         record["detail"] = f"cannot execute: {error}"
-        record["ms"] = int((time.perf_counter() - started) * 1000)
         return record
 
-    record["ms"] = int((time.perf_counter() - started) * 1000)
     record["exit_code"] = completed.returncode
     output = (completed.stdout or "") + (completed.stderr or "")
     if "exit_code" in expect and completed.returncode != expect["exit_code"]:
@@ -336,7 +331,15 @@ def run(args: argparse.Namespace) -> int:
 
     text = bounded(receipt)
     if args.receipt:
-        Path(args.receipt).write_text(text + "\n", encoding="utf-8", newline="\n")
+        try:
+            jsonio.write_text(args.receipt, text + "\n")
+        except OSError as error:
+            print(
+                jsonio.spaced(
+                    {"schema": CONTRACT, "ok": False, "error": f"cannot write receipt: {error}"}
+                )
+            )
+            return EXIT_USAGE
     print(text)
     return EXIT_OK if receipt["ok"] else EXIT_FINDINGS
 

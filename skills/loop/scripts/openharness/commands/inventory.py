@@ -31,14 +31,7 @@ class InventoryError(DeclarationError):
 
 
 def bounded(payload: dict[str, Any]) -> str:
-    text = jsonio.compact(payload)
-    if jsonio.byte_size(text) <= jsonio.MAX_BYTES:
-        return text
-    trimmed = dict(payload)
-    trimmed["gaps"] = trimmed.get("gaps", [])[:8]
-    trimmed["components"] = {}
-    trimmed["truncated"] = True
-    return jsonio.compact(trimmed)
+    return jsonio.bounded(payload, (jsonio.shrink,))
 
 
 def load_requirements(path: str | Path) -> list[dict[str, Any]]:

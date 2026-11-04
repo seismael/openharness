@@ -7,12 +7,8 @@ import sys
 from pathlib import Path
 from urllib.parse import unquote, urlsplit
 
+from check_mutation_policy import scan as scan_mutation_policy
 from install_skill import IGNORED_DIRS, ignored, reject_symlink_ancestors
-
-try:
-    from check_mutation_policy import scan as scan_mutation_policy
-except ImportError:  # pragma: no cover - direct import path always provides tools/
-    from .check_mutation_policy import scan as scan_mutation_policy
 
 ROOT = Path(__file__).resolve().parent.parent
 TEXT_SUFFIXES = {".md", ".py", ".sh", ".json", ".yaml", ".yml", ".toml", ".txt"}
@@ -33,7 +29,7 @@ LINK = re.compile(r"\[[^\]]*\]\(\s*(?:<([^>]+)>|([^\s)]+))(?:\s+['\"][^)]*)?\s*\
 REFERENCE_LINK = re.compile(r"^\s{0,3}\[[^\]]+\]:\s*(?:<([^>]+)>|(\S+))", re.MULTILINE)
 
 
-def flat_string(value):
+def flat_string(value: str) -> str:
     value = value.strip()
     if not value:
         raise ValueError("expected a nonempty string")
@@ -55,7 +51,7 @@ def flat_string(value):
     raise ValueError("expected a flat string")
 
 
-def check_links(path, text, skill, errors):
+def check_links(path: Path, text: str, skill: Path, errors: list[str]) -> None:
     for match in (*LINK.finditer(text), *REFERENCE_LINK.finditer(text)):
         target = match.group(1) or match.group(2)
         parsed = urlsplit(target)
@@ -68,7 +64,7 @@ def check_links(path, text, skill, errors):
             errors.append(f"{path.relative_to(ROOT)}: missing link target: {target}")
 
 
-def check_frontmatter(skill, errors):
+def check_frontmatter(skill: Path, errors: list[str]) -> None:
     path = skill / "SKILL.md"
     reject_symlink_ancestors(path)
     if not path.is_file():
@@ -103,7 +99,7 @@ def check_frontmatter(skill, errors):
         errors.append(f"{skill.name}: SKILL.md body exceeds 500 lines")
 
 
-def inspect_path(base, errors, skill=None):
+def inspect_path(base: Path, errors: list[str], skill: Path | None = None) -> None:
     if not base.exists() and not base.is_symlink():
         return
     reject_symlink_ancestors(base)
@@ -132,8 +128,8 @@ def inspect_path(base, errors, skill=None):
             check_links(path, text, skill, errors)
 
 
-def main():
-    errors = []
+def main() -> int:
+    errors: list[str] = []
     try:
         reject_symlink_ancestors(ROOT / "skills")
         skills = sorted((ROOT / "skills").iterdir())

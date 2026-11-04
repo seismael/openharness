@@ -39,6 +39,37 @@ def byte_size(text: str) -> int:
     return len(text.encode("utf-8"))
 
 
+def shrink(
+    payload: dict[str, Any], *, list_limit: int = 8, text_limit: int = 256
+) -> dict[str, Any]:
+    """Recursively clip strings and sequences so a bounded projection can fit.
+
+    The returned payload declares ``truncated`` when any value was clipped, so
+    a caller never silently loses detail.
+    """
+    changed = False
+
+    def clip(value: Any) -> Any:
+        nonlocal changed
+        if isinstance(value, str):
+            if len(value) > text_limit:
+                changed = True
+                return value[:text_limit]
+            return value
+        if isinstance(value, list):
+            if len(value) > list_limit:
+                changed = True
+            return [clip(item) for item in value[:list_limit]]
+        if isinstance(value, dict):
+            return {key: clip(item) for key, item in value.items()}
+        return value
+
+    reduced = clip(payload)
+    if changed:
+        reduced["truncated"] = True
+    return reduced
+
+
 def bounded(payload: dict[str, Any], reducers: Sequence[Reducer] = ()) -> str:
     """Return canonical JSON capped at 2500 bytes.
 

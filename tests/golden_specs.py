@@ -215,3 +215,32 @@ SPECS = {
         "copies_fixture": True,
     },
 }
+
+# The exact verdict each frozen snapshot must retain. Without this, a command
+# can flip between clean, findings, and ask without failing the suite.
+EXIT_CODES = {
+    "audit": 0,
+    "audit-fingerprint": 0,
+    "audit-broken": 1,
+    "context": 0,
+    "context-text": 0,
+    "verify": 0,
+    "verify-stale": 1,
+    "select": 0,
+    "cases-dry-run": 0,
+    "telemetry": 0,
+    "inventory": 0,
+    "failures": 0,
+    "policy-allow": 0,
+    "policy-deny": 1,
+    "policy-ask": 3,
+    "lock": 0,
+    "plan": 0,
+    "plan-json": 0,
+    "init": 0,
+    "report-markdown": 0,
+    "report-junit": 0,
+}
+
+# Specs that change their working directory, so only one run is meaningful.
+MUTATING = {"select", "lock", "init"}

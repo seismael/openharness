@@ -1,0 +1,12 @@
+{
+  "schema": "openharness.cases.v1",
+  "cases": [
+    {
+      "id": "echo",
+      "description": "A deterministic command that observes its own output",
+      "command": "python -c \"print('ok')\"",
+      "expect": { "exit_code": 0, "stdout_contains": "ok" },
+      "timeout_s": 60
+    }
+  ]
+}

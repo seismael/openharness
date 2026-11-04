@@ -2,14 +2,15 @@
 
 ## Automated checks
 
-From the repository root with Python 3.10+ and the development extras installed
-(`python -m pip install -e ".[dev]"`):
+From the repository root with Python 3.10+ and the pinned development toolchain
+installed (`python -m pip install -e . -r requirements-dev.txt`):
 
 ```sh
 ruff check .
 ruff format --check .
 mypy
-pytest --cov=openharness --cov-report=term-missing --cov-fail-under=85
+pytest --cov=openharness --cov=tools --cov-branch --cov-report=term-missing --cov-fail-under=85
+python -B tools/check_version.py
 python -B tools/check_release.py
 openharness audit --manifest harness.json
 openharness context --manifest harness.json --check
@@ -64,7 +65,9 @@ with 322 passing tests, zero skips, and the protocol gates on the committed tree
   environment, and runs `audit`, `lock`, and `plan` from it. A separate job runs the
   composite action on this repository.
 - **Static analysis.** Ruff lint and format checks cover the repository; mypy type-checks
-  the `openharness` package; coverage must stay at or above 85%.
+  the `openharness` package and `tools/`; coverage covers both, with the two meta-harnesses
+  (`e2e_check.py`, `update_golden.py`) exercised directly by CI, and must stay at or above
+  85%.
 
 The lockfile and plan are tested on synthetic fixtures only. They prove that a given tree
 produces a given content identity and attribution; they do not prove that a harness change

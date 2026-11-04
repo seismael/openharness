@@ -1,0 +1,7 @@
+# Reproducible development toolchain. CI installs this file instead of
+# resolving the open-ended ranges in pyproject.toml on every run.
+build==1.2.2.post1
+mypy==1.15.0
+pytest==8.3.4
+pytest-cov==6.0.0
+ruff==0.17.3

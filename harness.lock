@@ -24,13 +24,13 @@
       "files": [
         {
           "path": "README.md",
-          "sha256": "f2692edd5498c4a000258ebca069214d598f6636cf56ec651278da5e70e54994",
-          "tokens": 1798
+          "sha256": "54b494d897fbc9b7e69ed8c6e75c09c46d6e8308efa8f9e8d100de0430a09589",
+          "tokens": 1799
         }
       ],
       "id": "readme",
       "kind": "system_prompt",
-      "tokens": 1798
+      "tokens": 1799
     },
     {
       "always_on": false,
@@ -228,8 +228,8 @@
         },
         {
           "path": "skills/loop/references/measurement.md",
-          "sha256": "e6ff3125999863e7cad862245eea43d100515c4cf8e69564fb7308c78f15a07f",
-          "tokens": 854
+          "sha256": "497f26c80b1d88ab73d62fe0905ea523f221cc04edd731958e89a6e8c15ca4e1",
+          "tokens": 895
         },
         {
           "path": "skills/loop/references/openharness.md",
@@ -259,7 +259,7 @@
       ],
       "id": "skills",
       "kind": "skills",
-      "tokens": 72674
+      "tokens": 72715
     },
     {
       "always_on": false,
@@ -267,7 +267,7 @@
       "files": [
         {
           "path": "adapters/opencode/commands/openharness.md",
-          "sha256": "9d9d8246e6fd933477a71dc452d4eae3508f92f66b9bbee3bf1bd6ad0836b59b",
+          "sha256": "eed9a373d2eac2661ab0f1e5892f3a8a80414eb32d4fb11eaa00806048318ba4",
           "tokens": 1140
         }
       ],
@@ -375,7 +375,7 @@
         },
         {
           "path": "skills/loop/scripts/openharness_select.py",
-          "sha256": "dba4ceb05adfd0332627f9fd430ce58871903cf8b967a54988b30bce4dd55ae4",
+          "sha256": "2bdc75243d9251663e1366f9b5556e71993eaaf16b763ad5759e88b2f8d115c3",
           "tokens": 110
         },
         {
@@ -483,13 +483,13 @@
       "files": [
         {
           "path": "tools/mcp_server.py",
-          "sha256": "685516355eb125957990cc49b31cb7140db368a67902d867b95c93d07fcc77b7",
-          "tokens": 1629
+          "sha256": "9dc7d6fff652b9b7e1e557888f353e8d83d624806a6cef4c8c04090ad64d3993",
+          "tokens": 1640
         }
       ],
       "id": "mcp",
       "kind": "plugins",
-      "tokens": 1629
+      "tokens": 1640
     }
   ],
   "declarations": {
@@ -506,7 +506,7 @@
       "sha256": "adc82347235660af82f0a1e54ece6753a9c14d806489fa30f49125c668201993"
     }
   },
-  "fingerprint": "a821ad96b0bad79287591e7b9af17f4751dadbd7ef1c1b8a0f1e478372aec5b0",
+  "fingerprint": "58cf419c475b54888ab96a138df97693942fcb34189e988a2b90ac27d055663d",
   "generator": {
     "name": "openharness",
     "version": "0.2.0"
@@ -517,6 +517,6 @@
     "always_on_tokens": 762,
     "components": 8,
     "files": 83,
-    "total_tokens": 133821
+    "total_tokens": 133874
   }
 }

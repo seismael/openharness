@@ -2,7 +2,7 @@
 
 - **RFC Number:** 0018
 - **Title:** Mutation Exactness
-- **Status:** Proposed Standard (Working Draft)
+- **Status:** Proposed Standard
 - **Category:** Standards Track
 - **Version:** 1.0.0-draft
 - **Date:** November 2026

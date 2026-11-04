@@ -108,6 +108,20 @@
         "manifest": {
           "type": "string"
         },
+        "root": {
+          "type": "string",
+          "description": "Declared root, relative to the manifest directory."
+        },
+        "fingerprint": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        },
+        "components": {
+          "type": "array",
+          "items": {
+            "type": "object"
+          }
+        },
         "totals": {
           "type": "object",
           "required": ["always_on_tokens", "total_tokens", "files", "components"]

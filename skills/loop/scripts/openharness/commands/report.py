@@ -351,7 +351,15 @@ def run(args: argparse.Namespace) -> int:
 
     output = Path(args.output or FORMATS[args.format])
     document = render(report, args.format)
-    jsonio.write_text(output, document)
+    try:
+        jsonio.write_text(output, document)
+    except OSError as error:
+        print(
+            jsonio.spaced(
+                {"schema": REPORT_RECEIPT, "ok": False, "error": f"cannot write report: {error}"}
+            )
+        )
+        return EXIT_USAGE
     receipt = {
         "schema": REPORT_RECEIPT,
         "ok": ok,

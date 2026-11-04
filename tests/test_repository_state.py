@@ -26,6 +26,8 @@ def is_runtime_artifact(path: Path) -> bool:
 
 class TrackedFixtureTests(unittest.TestCase):
     def test_every_fixture_file_is_committed(self):
+        if not (ROOT / ".git").exists():
+            self.skipTest("git metadata is absent in an exported source tree")
         listed = subprocess.run(
             ["git", "-C", str(ROOT), "ls-files", "-z", "--", "tests/fixtures"],
             capture_output=True,

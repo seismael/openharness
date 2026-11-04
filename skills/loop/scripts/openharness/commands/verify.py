@@ -23,33 +23,34 @@ ADOPTING = {"adopted", "preserved"}
 
 def bounded(payload: dict[str, Any]) -> str:
     """Keep the verdict and counts inside 2500 bytes, dropping detail if needed."""
-    text = jsonio.compact(payload)
-    if jsonio.byte_size(text) <= jsonio.MAX_BYTES:
-        return text
-    findings = payload.get("findings")
-    if isinstance(findings, list):
-        dropped = 0
-        while findings and jsonio.byte_size(text) > jsonio.MAX_BYTES:
-            findings.pop()
-            dropped += 1
-            payload["dropped_findings"] = dropped
-            payload["truncated"] = True
-            text = jsonio.compact(payload)
-        if jsonio.byte_size(text) <= jsonio.MAX_BYTES:
-            return text
-    minimal = {
-        "schema": payload.get("schema"),
-        "entries": payload.get("entries"),
-        "counts": payload.get("counts"),
-        "ok": payload.get("ok"),
-        "truncated": True,
-    }
-    return jsonio.compact(minimal)
+    return jsonio.bounded(payload, (_drop_findings, jsonio.shrink))
+
+
+def _drop_findings(payload: dict[str, Any]) -> dict[str, Any]:
+    """Drop findings from the end while reporting how many were removed."""
+    trimmed = dict(payload)
+    findings = list(trimmed.get("findings") or [])
+    dropped = 0
+    while findings and jsonio.byte_size(jsonio.compact({**trimmed, "findings": findings})) > (
+        jsonio.MAX_BYTES
+    ):
+        findings.pop()
+        dropped += 1
+    trimmed["findings"] = findings
+    if dropped:
+        trimmed["dropped_findings"] = dropped + int(trimmed.get("dropped_findings") or 0)
+        trimmed["truncated"] = True
+    return trimmed
 
 
 def delta_verdict(before: Any, after: Any, direction: str, tolerance: float) -> str | None:
     """Map a measured delta onto the contrast vocabulary."""
-    if not isinstance(before, (int, float)) or not isinstance(after, (int, float)):
+    if (
+        not isinstance(before, (int, float))
+        or isinstance(before, bool)
+        or not isinstance(after, (int, float))
+        or isinstance(after, bool)
+    ):
         return None
     delta = after - before
     if not isinstance(delta, (int, float)) or isinstance(delta, bool):
@@ -129,8 +130,8 @@ def verify(
                     "adoption requires a rationale",
                 )
             if scope == "invariant":
-                cases = entry.get("cases") or []
-                if len({str(case) for case in cases}) < 2:
+                cases = entry.get("cases")
+                if not isinstance(cases, list) or len({str(case) for case in cases}) < 2:
                     add(
                         "invariant.single_case",
                         "error",

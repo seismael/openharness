@@ -29,10 +29,10 @@ The **Open Harness Protocol (OHP)** is governed as an open, vendor-neutral speci
 3. **Reference Implementation:** Any proposed RFC MUST be accompanied by working reference code in `skills/loop/`, along with automated tests in `tests/test_ohp_conformance.py`.
 
 ### OHP Conformance Certification
-Repositories implementing OHP may display the official conformance badge in their README:
+Repositories implementing the OHP draft series may display the draft badge in their README:
 
 ```markdown
-[![OHP v1.0 Compliant](https://img.shields.io/badge/OHP-v1.0--Compliant-blue)](https://github.com/seismael/openharness/tree/main/docs/standards)
+[![OHP v1.0 Draft](https://img.shields.io/badge/OHP-v1.0--draft-blue)](https://github.com/seismael/openharness/tree/main/docs/standards)
 ```
 
 To certify conformance, run the internal validator:

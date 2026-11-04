@@ -22,26 +22,26 @@ IGNORED_DIRS = {
 IGNORED_SUFFIXES = (".pyc", ".pyo", ".log", ".sqlite", ".sqlite3", ".db", ".egg-info", ".dist-info")
 
 
-def report(message, error=False):
+def report(message: str, error: bool = False) -> None:
     stream = sys.stderr if error else sys.stdout
     encoding = stream.encoding or "utf-8"
     print(message.encode(encoding, "backslashreplace").decode(encoding), file=stream)
 
 
-def ignored(name):
+def ignored(name: str) -> bool:
     """Exclude local caches and runtime database/log files from a copy."""
     lower = name.lower()
     base = re.sub(r"-(?:wal|shm|journal)$", "", lower)
     return name in IGNORED_DIRS or base.endswith(IGNORED_SUFFIXES)
 
 
-def reject_symlink_ancestors(path):
+def reject_symlink_ancestors(path: Path) -> None:
     for candidate in (path, *path.parents):
         if candidate.is_symlink():
             raise ValueError(f"Symlinks are not supported: {candidate}")
 
 
-def inspect_source(source):
+def inspect_source(source: Path) -> list[Path]:
     """Check the whole bundle before copying, including excluded entries."""
     files = []
     for directory, directories, filenames in os.walk(source, followlinks=False):
@@ -57,7 +57,7 @@ def inspect_source(source):
     return files
 
 
-def main(argv=None):
+def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--skill", required=True, help="Bundled skill directory name")
     parser.add_argument(
