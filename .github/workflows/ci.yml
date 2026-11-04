@@ -42,6 +42,8 @@ jobs:
           python -m pip install -e ".[dev]"
       - name: Check portable release structure
         run: python -B tools/check_release.py
+      - name: Check mutation exactness policy
+        run: python -B tools/check_mutation_policy.py
       - name: Lint
         run: ruff check .
       - name: Check formatting

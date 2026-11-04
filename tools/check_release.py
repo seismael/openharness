@@ -9,6 +9,11 @@ from urllib.parse import unquote, urlsplit
 
 from install_skill import IGNORED_DIRS, ignored, reject_symlink_ancestors
 
+try:
+    from check_mutation_policy import scan as scan_mutation_policy
+except ImportError:  # pragma: no cover - direct import path always provides tools/
+    from .check_mutation_policy import scan as scan_mutation_policy
+
 ROOT = Path(__file__).resolve().parent.parent
 TEXT_SUFFIXES = {".md", ".py", ".sh", ".json", ".yaml", ".yml", ".toml", ".txt"}
 PUBLIC_DOCUMENTS = (
@@ -143,6 +148,7 @@ def main():
             inspect_path(skill, errors, skill)
         for name in PUBLIC_DOCUMENTS:
             inspect_path(ROOT / name, errors)
+        errors.extend(scan_mutation_policy(ROOT))
     except (OSError, UnicodeError, ValueError) as error:
         errors.append(str(error))
     if errors:

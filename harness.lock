@@ -38,8 +38,38 @@
       "files": [
         {
           "path": "skills/audit/SKILL.md",
-          "sha256": "6c5a08d02c62324e3e4ad56a0fb022e7a60b1d77b9692781b197e61090fa0fc8",
-          "tokens": 4314
+          "sha256": "93045795d123fd01ee1376c84c29ec900a634b99d3ba1f91726c0cc16b5915b5",
+          "tokens": 4336
+        },
+        {
+          "path": "skills/audit/references/artifact-contract.md",
+          "sha256": "ec3b25cd65e6bd238d1b3c42c36c264bf924f047d63da564ac7d2b511c3dc093",
+          "tokens": 2317
+        },
+        {
+          "path": "skills/audit/references/audit-method.md",
+          "sha256": "a6ab39bc55a4c1aad0dceb04c60c0ebf71ecb4beac8536f655d50779e403cad3",
+          "tokens": 3767
+        },
+        {
+          "path": "skills/audit/references/autonomous-loop.md",
+          "sha256": "2a59b8fe6b8ce26eb2bab5c86f88063a9a9a400946d2a96dc0e5d35b6dcba2f0",
+          "tokens": 246
+        },
+        {
+          "path": "skills/audit/references/decision-loop.md",
+          "sha256": "5d56a2c8b34416f4542e83b22821fb9910a8704e6f1670c27bf64f1d96995cb5",
+          "tokens": 1312
+        },
+        {
+          "path": "skills/audit/references/github-publication.md",
+          "sha256": "79ec0b1dfa6ba51b45e1f4d84efe8677f245e35a717d93fd07e835df31437073",
+          "tokens": 1484
+        },
+        {
+          "path": "skills/audit/references/plan-and-handoff.md",
+          "sha256": "d96e09b4311aeb3eaa140b891033cf2fdb8311142e305c8b2a133776e9b39cd8",
+          "tokens": 2219
         },
         {
           "path": "skills/characterize/SKILL.md",
@@ -47,9 +77,84 @@
           "tokens": 2576
         },
         {
+          "path": "skills/characterize/references/blueprint.md",
+          "sha256": "1bb3375d2095ecc1e33ab1002cfd888654a284bfd91da6458efb6a1b948c9f85",
+          "tokens": 1829
+        },
+        {
+          "path": "skills/characterize/references/changes-and-validation.md",
+          "sha256": "21b0b264c9dce2cfa898912e2760be4e318b99d490078004215e74287150fbf5",
+          "tokens": 1731
+        },
+        {
+          "path": "skills/characterize/references/claude-code.md",
+          "sha256": "cb01d74e99b6446e97e17ef57063a0ba3a50f3d4f0788b41b34f3356019551dc",
+          "tokens": 927
+        },
+        {
+          "path": "skills/characterize/references/gemini-cli.md",
+          "sha256": "05d3b02e0baf894f1ceb8003847dc32ec94140c34409747560afd87e1a376878",
+          "tokens": 980
+        },
+        {
+          "path": "skills/characterize/references/interview.md",
+          "sha256": "e0d879708b09cd6d7321bb3e85c77b06c4e4752a82aceb2b4e1160e79cb0e053",
+          "tokens": 1601
+        },
+        {
+          "path": "skills/characterize/references/models-and-efficiency.md",
+          "sha256": "5b987a2d9a3f365abdb3a5b63cfe26846d8a7d7d392db8501453524084452ceb",
+          "tokens": 1424
+        },
+        {
+          "path": "skills/characterize/references/opencode.md",
+          "sha256": "8ea42534cd12afcb00ff7ccf511a3e83f841024fe09294d48f41fd52c65889bf",
+          "tokens": 995
+        },
+        {
+          "path": "skills/characterize/references/other-tools.md",
+          "sha256": "9f60e838fdce305fdc846af6f4aa87e37e0db1a0f585955d15e7cf505b76d4d2",
+          "tokens": 1738
+        },
+        {
           "path": "skills/enhance/SKILL.md",
           "sha256": "1bd01ca383e18a7dad7d2df3f7216e31a721a95808156917b33e31768c7cca77",
           "tokens": 4220
+        },
+        {
+          "path": "skills/enhance/references/assessment-domains.md",
+          "sha256": "a9dc2d28d9ef3f05c3dcb736fcd4e202ecff658ecc188b2de0bfd03679ccaf7c",
+          "tokens": 3125
+        },
+        {
+          "path": "skills/enhance/references/behavior-and-efficiency.md",
+          "sha256": "971419f18d047585fb1b73ce1390d13897214b90a788b600a66c8c5f14561f00",
+          "tokens": 1195
+        },
+        {
+          "path": "skills/enhance/references/changes-and-validation.md",
+          "sha256": "6ff2ff60a33b36c0471db9c0c722d252ab934d792289f4cb63bfab32189c1281",
+          "tokens": 1137
+        },
+        {
+          "path": "skills/enhance/references/evidence-and-scope.md",
+          "sha256": "1291f02ebc5835a424eec44e051bb9414f4dd3c2c37353cb62db9afd8dd4172c",
+          "tokens": 1616
+        },
+        {
+          "path": "skills/enhance/references/interaction-and-approval.md",
+          "sha256": "339e2504298b18b4234fee47d5864a2d2bac0bf27da4d6646e7d63c6d786925e",
+          "tokens": 1638
+        },
+        {
+          "path": "skills/enhance/references/native-adapters.md",
+          "sha256": "0b38faecd416c42b8d0576a8d0b763f0432c253b500a05ee8c7dd6f9a4d0296b",
+          "tokens": 2043
+        },
+        {
+          "path": "skills/enhance/references/review-state.md",
+          "sha256": "8c97da7fb9b18fd7bc8181df7f3f4d0a0517fd073dacc796cda54177d311c8a6",
+          "tokens": 2291
         },
         {
           "path": "skills/knowledge/SKILL.md",
@@ -57,14 +162,104 @@
           "tokens": 1412
         },
         {
+          "path": "skills/knowledge/references/capability-discovery.md",
+          "sha256": "e660efe6709067d17a4e6e0468246df83000dfc63ae5b161420d0f7455ab13d1",
+          "tokens": 720
+        },
+        {
+          "path": "skills/knowledge/references/schema-and-structure.md",
+          "sha256": "bbc52871e1362e187611ccf06d848d3d65b2a8506b65148ace0e6fc2eeb1010c",
+          "tokens": 707
+        },
+        {
+          "path": "skills/knowledge/references/wiki-protocol.md",
+          "sha256": "de1c8c4409fca64d9cd67b79150378d92c76b544259c57104bcd06fe8eac9edc",
+          "tokens": 771
+        },
+        {
           "path": "skills/loop/SKILL.md",
-          "sha256": "2f5464acb63f168d2b4f0950ea417c84f2c17a84daf3b7ac2f2ef56dfb1ef7ae",
-          "tokens": 3396
+          "sha256": "bea73a11cfe04e2f89caaa6122579b83cccd630ecdc899757721c7dfa7cc45dc",
+          "tokens": 3448
+        },
+        {
+          "path": "skills/loop/references/agent-ecosystem.md",
+          "sha256": "32da3e7aafa37d83cb0dfcb85b7e3d63c9cce97581458b2107b5f9bc3c696380",
+          "tokens": 1266
+        },
+        {
+          "path": "skills/loop/references/capability-and-failure.md",
+          "sha256": "0ccb0bd7b88e32426127913f20bc314d39fc018e03cd7a200748d2754708f6da",
+          "tokens": 785
+        },
+        {
+          "path": "skills/loop/references/contrastive-iteration.md",
+          "sha256": "384e18efcc4104f9aa642583e8e261b45d0ded9cd229d6924c3fd01b194e9d2e",
+          "tokens": 880
+        },
+        {
+          "path": "skills/loop/references/coverage-ledger.md",
+          "sha256": "ee350b7887d6cddb0225de72f05be76b0852cbdb93b211cc02d99316cbfcb753",
+          "tokens": 601
+        },
+        {
+          "path": "skills/loop/references/dispatch-policy.md",
+          "sha256": "c40e17c2e96b4bceee407e400b213e365ee78fd2dc049c0c62d741b65c73cfae",
+          "tokens": 1568
+        },
+        {
+          "path": "skills/loop/references/front-taxonomy.md",
+          "sha256": "c8af8a40788146229bc73a8fe9486ee8e69e4fa38ce06ecd6195b6fa0f682167",
+          "tokens": 860
+        },
+        {
+          "path": "skills/loop/references/graceful-control.md",
+          "sha256": "7e01e4a444407a836bdfc712b79323674a754eb8423e444e77b7fe3365c66d20",
+          "tokens": 974
+        },
+        {
+          "path": "skills/loop/references/in-session-loop.md",
+          "sha256": "9e7dbfe1bb211e4285f400a618131d3a2772e78369b906bd14a1e8c060f8a93e",
+          "tokens": 2133
+        },
+        {
+          "path": "skills/loop/references/loop-protocol.md",
+          "sha256": "c89ff8c96c3fad4f6bba12c4b0b551aa8886601f3508243d79e4a760833a49ec",
+          "tokens": 1180
+        },
+        {
+          "path": "skills/loop/references/measurement.md",
+          "sha256": "e6ff3125999863e7cad862245eea43d100515c4cf8e69564fb7308c78f15a07f",
+          "tokens": 854
+        },
+        {
+          "path": "skills/loop/references/openharness.md",
+          "sha256": "f9fa6634e9c9feee58ad8705e212829f794e3c9efa7ff62ac88da8a4e79a0b00",
+          "tokens": 1602
+        },
+        {
+          "path": "skills/loop/references/pipeline-contract.md",
+          "sha256": "b539544cfbb6ae8b8778412cf1a16d17195865f7cd9f1442459fd645f7c40182",
+          "tokens": 626
+        },
+        {
+          "path": "skills/loop/references/project-profile.md",
+          "sha256": "8c19d7233804d063a7e9e1f0dab2f8b6f95be77b4823eaeb086dfcad35727b73",
+          "tokens": 1464
+        },
+        {
+          "path": "skills/loop/references/self-evolution.md",
+          "sha256": "c894fb2da5b877b15f14df2be266c6b873d8196a6b935c3df5f7c82786d47744",
+          "tokens": 1931
+        },
+        {
+          "path": "skills/loop/references/token-economy.md",
+          "sha256": "e9c3f38d117cbbaa8b86f7207a3c4509483ec1dd1bb7086abf9d89870eba6c8c",
+          "tokens": 2145
         }
       ],
       "id": "skills",
       "kind": "skills",
-      "tokens": 15918
+      "tokens": 72674
     },
     {
       "always_on": false,
@@ -263,6 +458,30 @@
       "enabled": true,
       "files": [
         {
+          "path": "adapters/opencode/plugins/mutation-guard-core.mjs",
+          "sha256": "a7e25b449bae89d66d65a19e7a7c160ea1900bc853c55d456a4ce262e39f3425",
+          "tokens": 1372
+        },
+        {
+          "path": "adapters/opencode/plugins/mutation-guard.test.mjs",
+          "sha256": "eb583b82a687284bb120e586f7f79cd1bede82ea39fc2dd6081d8d1e184c4348",
+          "tokens": 888
+        },
+        {
+          "path": "adapters/opencode/plugins/mutation-guard.ts",
+          "sha256": "7a50d4ee112ca3398e4c58cdd4d8d079246ca5e45ad03eea98ecf712f2c532db",
+          "tokens": 610
+        }
+      ],
+      "id": "opencode-plugin",
+      "kind": "plugins",
+      "tokens": 2870
+    },
+    {
+      "always_on": false,
+      "enabled": true,
+      "files": [
+        {
           "path": "tools/mcp_server.py",
           "sha256": "685516355eb125957990cc49b31cb7140db368a67902d867b95c93d07fcc77b7",
           "tokens": 1629
@@ -276,7 +495,7 @@
   "declarations": {
     "cases": {
       "path": "cases.json",
-      "sha256": "789f44183173e4d2e01972387713564657adcef6d89de0ea1df76e9b6873e204"
+      "sha256": "17c8d03bc1194f7382b4cb798c24425d06298f1d926d5d4316031a1f7a8f37e4"
     },
     "policy": {
       "path": "policy.json",
@@ -287,7 +506,7 @@
       "sha256": "adc82347235660af82f0a1e54ece6753a9c14d806489fa30f49125c668201993"
     }
   },
-  "fingerprint": "f42f212c56ddf00873877d01bb58d5b0741e5228ed5a1f028648f70e2a95e6e7",
+  "fingerprint": "a821ad96b0bad79287591e7b9af17f4751dadbd7ef1c1b8a0f1e478372aec5b0",
   "generator": {
     "name": "openharness",
     "version": "0.2.0"
@@ -296,8 +515,8 @@
   "schema": "openharness.lock.v1",
   "totals": {
     "always_on_tokens": 762,
-    "components": 7,
-    "files": 41,
-    "total_tokens": 74195
+    "components": 8,
+    "files": 83,
+    "total_tokens": 133821
   }
 }

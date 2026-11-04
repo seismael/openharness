@@ -21,7 +21,7 @@
     {
       "id": "skills",
       "kind": "skills",
-      "paths": ["skills/*/SKILL.md"]
+      "paths": ["skills/*/SKILL.md", "skills/*/references/*.md"]
     },
     {
       "id": "commands",
@@ -38,6 +38,11 @@
       "id": "scripts",
       "kind": "scripts",
       "paths": ["skills/*/scripts/*.py"]
+    },
+    {
+      "id": "opencode-plugin",
+      "kind": "plugins",
+      "paths": ["adapters/opencode/plugins/*.ts", "adapters/opencode/plugins/*.mjs"]
     },
     {
       "id": "mcp",

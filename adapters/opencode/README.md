@@ -93,6 +93,16 @@ The host limitation for policy is the last row: OpenCode decisions are ultimatel
 permission configuration, so a rule evaluated by the script is advisory unless mirrored
 there. Every other mechanism is deterministic, local, and enforced by the command.
 
+## Runtime mutation guard (RFC-0018)
+
+`plugins/mutation-guard.ts` registers an `execute.before` hook for `edit` and validates the
+anchor against the target's current bytes. Whitespace-only drift, such as a formatter run
+between a write and an edit, is repaired in place; an anchor that no longer exists is refused
+with the nearest verbatim hunk. The guard never writes a file and fails open when the target
+cannot be read. Install it with `python tools/install_harness.py`, verify a deployment with
+`python tools/install_harness.py --check`, and enforce the policy text with
+`python tools/check_mutation_policy.py`.
+
 ## Verify
 
 ```bash

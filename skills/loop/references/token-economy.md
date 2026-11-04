@@ -4,7 +4,7 @@ The single most critical operational constraint in autonomous agentic loops is *
 Every token wasted on unprojected logs, redundant directory scans, exploratory greps, or conversational chatter directly
 degrades reasoning performance, pollutes context windows, and increases latency.
 
-This reference codifies the **Six Non-Negotiable Pillars of Token Efficiency** enforced by the loop.
+This reference codifies the **Nine Non-Negotiable Pillars of Token Efficiency** enforced by the loop.
 
 ---
 
@@ -58,14 +58,21 @@ This reference codifies the **Six Non-Negotiable Pillars of Token Efficiency** e
   The dispatch ladder immediately prunes it from future consideration.
 
 ### Pillar 6: Semantic AST Slicing (≤ 250 Tokens)
-- **Forbidden**: Never ingest entire multi-hundred-line source files into context when inspecting or verifying a function.
+- **Forbidden**: Never ingest entire multi-hundred-line source files into context when *inspecting or verifying* a function.
 - **Rule**: Extract only the target function, method, or class slice via `ast_slice.py` (`python .agents/loop/scripts/ast_slice.py <file> <symbol>`).
 - **Mechanism**: Eliminates 85–95% of file-reading token bloat, reducing context consumption from 5,000 tokens to under 250 tokens per lookup.
+- **Exemption — mutation exactness**: every rule above governs *exploration*. Immediately before any `edit` of an existing file, read the exact target line range and copy its verbatim bytes as the anchor. This mutation read is mandatory, is not wasteful repetition, and is exempt from every projection, slice, or no-re-read rule in this document.
 
 ### Pillar 7: Context Prefix Stabilization & Prompt Cache Maximization
 - **Forbidden**: Never inject dynamic timestamps or fluctuating instructions into the top of context.
 - **Rule**: Maintain static system instructions, `env.json`, and `profile.yaml` as an invariant prefix.
 - **Mechanism**: Triggers >90% KV-cache hits on modern LLM APIs (Anthropic, Gemini, OpenAI, DeepSeek), slashing latency and token inference costs by up to 90%.
+
+### Pillar 8: Mutation Exactness (RFC-0018)
+- **Invariant**: A mutation is correct only when the text it replaces is the text currently on disk.
+- **Rule**: Derive every anchor from the target's current bytes. Invalidation events - a `write`, a formatter run, a hook, or an external writer - make a captured anchor stale. New and scratch files are written once with final content, never write-then-edit.
+- **Recovery**: After a failed match, read the target range and retry exactly once with the verbatim text. Never guess a second anchor.
+- **Runtime**: A conforming adapter validates the anchor before the tool runs (heal whitespace-only drift, refuse an absent anchor with the nearest hunk). See `docs/standards/rfc-0018-mutation-exactness.md`.
 
 ---
 
@@ -97,7 +104,7 @@ A well-architected loop iteration follows a strict token budget:
 | **0. Manifest & Orient** | 200 – 400 tokens | Consult `env.json` + `loop.json` + `index.md` + last 2 journal entries. |
 | **1. Dispatch** | 150 – 300 tokens | Evaluate priority ladder, select single next move. |
 | **2. Diagnose** | 400 – 800 tokens | Ingest bounded diagnostic projection (≤ 2,500 bytes). |
-| **3. Candidate** | 300 – 600 tokens | Formulate minimal diff, commit pre-evaluation snapshot. |
+| **3. Candidate** | 400 – 900 tokens | Read the exact target lines verbatim, formulate the minimal diff, commit pre-evaluation snapshot. |
 | **4. Evaluate & Gate** | 400 – 800 tokens | Run evaluator headless; consume bounded pass/fail receipts. |
 | **5. Compound & Recur** | 150 – 300 tokens | Update decisions log, append 1 journal line, recur. |
 | **Total per Iteration** | **1,600 – 3,200 tokens** | **Over 10x more cost-efficient than ad-hoc chat iterations.** |
@@ -108,7 +115,7 @@ A well-architected loop iteration follows a strict token budget:
 
 1. Outputting conversational pleasantries ("Sure! I will now run tests...", "Here is what I've done so far...").
 2. Dumping hundreds of lines of passing test outputs into context.
-3. Reading whole multi-thousand-line source files when a 20-line function edit was needed.
+3. Reading whole multi-thousand-line source files to *explore* when a 20-line function edit was needed. (The pre-mutation read of the exact target range is mandatory and is not this anti-pattern.)
 4. Running exploratory `find` or `grep` commands across virtual environments.
 5. Writing throwaway scripts in workspace root to parse JSON files.
 6. Re-running evaluations that already failed without altering code mechanism or data.

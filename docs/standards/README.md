@@ -47,6 +47,7 @@ The standard is organized as a modular series of Request for Comments (RFCs):
 | **[RFC-0015](rfc-0015-portable-policy-and-enforcement.md)** | **Portable Action Policy and Adapter Enforcement** | Last-match-wins policy evaluation, allow/ask/deny verdicts, adapter enforcement matrix | **Proposed Standard** |
 | **[RFC-0016](rfc-0016-harness-lockfile-and-drift-plan.md)** | **Harness Lockfile and Drift Plan** | Content-addressed lock, per-file attribution, declaration hashes, check-mode gating | **Proposed Standard** |
 | **[RFC-0017](rfc-0017-context-budget.md)** | **Context Budget** | Resident, loadable, and executable token layers, named levers, declared-budget verdicts | **Proposed Standard** |
+| **[RFC-0018](rfc-0018-mutation-exactness.md)** | **Mutation Exactness** | Anchor provenance, invalidation events, mandatory mutation reads, runtime guard, conformance | **Proposed Standard** |
 
 ---
 

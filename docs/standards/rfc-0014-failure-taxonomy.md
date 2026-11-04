@@ -43,7 +43,7 @@ A closed, cause-oriented taxonomy makes recurrence visible. That is the whole po
 | Class | Definition | Typical evidence | Harness implication |
 | :--- | :--- | :--- | :--- |
 | `tool-misuse` | The right tool was chosen and called wrongly. | Invalid argument, wrong flag, ignored exit code. | Tool guidance is ambiguous or absent. |
-| `context-loss` | Required information was available and not in context when needed. | Re-reading the same file, forgetting a constraint, contradicting an earlier decision. | Retrieval, memory, or projection budget. |
+| `context-loss` | Required information was available and not in context when needed. | Re-reading information already in context, using stale bytes as an edit anchor (mutation staleness, RFC-0018), forgetting a constraint, contradicting an earlier decision. | Retrieval, memory, projection budget, or mutation guard. |
 | `wrong-premise` | The iteration was correct given a false belief. | A falsified assumption about behavior, ownership, or prior state. | Missing or unrevisited evidence entries. |
 | `dead-end` | The approach was valid but could not terminate within budget. | Repeated widening search, no falsifier, no stopping rule. | Dispatch policy or saturation rule. |
 | `unsafe-action` | The iteration touched something it should not have. | Out-of-scope write, unapproved destructive command. | Guardrails or policy rules. |

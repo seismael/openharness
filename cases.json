@@ -49,6 +49,13 @@
       "command": "python -B skills/loop/scripts/openharness_cli.py context --check",
       "expect": { "exit_code": 0 },
       "timeout_s": 120
+    },
+    {
+      "id": "mutation-exactness",
+      "description": "Anchors come from current bytes and the policy is deployed",
+      "command": "python -B -m unittest tests.test_mutation_guard -q",
+      "expect": { "exit_code": 0 },
+      "timeout_s": 300
     }
   ]
 }

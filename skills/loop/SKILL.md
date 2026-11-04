@@ -96,9 +96,11 @@ and [project profile](references/project-profile.md).
 - **JIT Capability & Tool Synthesis**: When a diagnostic or verification capability is missing, author a sandboxed
   probe in `.agents/loop/scratch/`. If proven reusable across iterations, promote it to a deterministic helper in
   `.agents/loop/scripts/` and register in `env.json` and `capabilities.md`. The loop autonomously expands its own tool suite.
-- **Semantic AST Slicing & Token Minimization**: When reading code, NEVER ingest entire multi-hundred-line files.
+- **Semantic AST Slicing & Token Minimization**: When *inspecting* code, NEVER ingest entire multi-hundred-line files.
   Use AST function extractors (`python .agents/loop/scripts/ast_slice.py <file> <symbol>`) or targeted line slices
-  to inspect only the relevant function, method, or class definition ($\le 250$ tokens).
+  to inspect only the relevant function, method, or class definition ($\le 250$ tokens). This rule never applies to
+  mutation: immediately before an `edit`, read the exact target range and use its verbatim bytes as the anchor
+  ([mutation exactness](references/token-economy.md), RFC-0018).
 - **Frontier Discipline & Closed Axes**: In the Orient phase, always review prior outcomes in
   `decisions/` and the `do_not_repeat` registry in `.loop/loop.json`. Never re-sweep an axis already
   proven exhausted or economically closed without fresh structural evidence.
