@@ -65,8 +65,10 @@ def _junit(report: dict[str, Any]) -> str:
     blocking = [
         gap for gap in (report.get("inventory") or {}).get("gaps", []) if gap.get("required", True)
     ]
+    errors = [item for item in findings if item.get("severity") == "error"]
+    notices = [item for item in findings if item.get("severity") != "error"]
     rows: list[str] = []
-    for item in findings:
+    for item in errors:
         label = f"{item['component']}: {item['code']}"
         rows.append(
             "  <testcase classname={classname} name={name}>"
@@ -75,6 +77,16 @@ def _junit(report: dict[str, Any]) -> str:
                 name=quoteattr(label),
                 message=quoteattr(item["detail"]),
                 detail=escape(item["detail"]),
+            )
+        )
+    for item in notices:
+        label = f"{item['component']}: {item['code']}"
+        rows.append(
+            "  <testcase classname={classname} name={name}>"
+            "<skipped message={message}/></testcase>".format(
+                classname=quoteattr("openharness.audit"),
+                name=quoteattr(label),
+                message=quoteattr(item["detail"]),
             )
         )
     for gap in blocking:
@@ -91,12 +103,12 @@ def _junit(report: dict[str, Any]) -> str:
     if not rows:
         rows.append('  <testcase classname="openharness" name="harness"/>')
     total = len(rows)
-    failures = len(findings) + len(blocking)
+    failures = len(errors) + len(blocking)
     return "\n".join(
         [
             '<?xml version="1.0" encoding="utf-8"?>',
             f'<testsuite name="openharness" tests="{total}" failures="{failures}" '
-            f'errors="0" skipped="0">',
+            f'errors="0" skipped="{len(notices)}">',
             *rows,
             "</testsuite>",
             "",
@@ -243,6 +255,7 @@ def configure(parser: argparse.ArgumentParser) -> None:
         help="Report format (default: json)",
     )
     parser.add_argument("--output", help="Report path (default depends on the format)")
+    parser.add_argument("--policy", help="Action policy that must allow every executed case")
 
 
 def _shrink(payload: dict[str, Any]) -> dict[str, Any]:
@@ -262,7 +275,9 @@ def run(args: argparse.Namespace) -> int:
         inventory_payload: dict[str, Any] | None = None
         if args.requirements:
             requirements = inventory_command.load_requirements(args.requirements)
-            inventory_payload = inventory_command.build(manifest, args.manifest, requirements)
+            inventory_payload = inventory_command.build(
+                manifest, args.manifest, requirements, declared=True
+            )
 
         lock_payload: dict[str, Any] | None = None
         lock_file = Path(args.lock)
@@ -302,8 +317,12 @@ def run(args: argparse.Namespace) -> int:
                 )
                 if not workdir.is_dir():
                     raise OpenHarnessError(f"not a directory: {workdir}")
+                policy_document = cases_command.load_policy(args.policy) if args.policy else None
                 receipt = cases_command.execute_cases(
-                    declarations, workdir, fingerprint=audit_receipt["fingerprint"]
+                    declarations,
+                    workdir,
+                    fingerprint=audit_receipt["fingerprint"],
+                    policy=policy_document,
                 )
                 cases_payload = {
                     "declared": len(declarations),

@@ -61,7 +61,7 @@ and [project profile](references/project-profile.md).
   a tool call terminates the turn and yields to the user. Every iteration turn MUST include the tool call
   executing or setting up the next step.
 - **Profile-Driven Boot**: Read the [project profile](references/project-profile.md)
-  (`.agents/loop/knowledge/profile.yaml`, `.loop/knowledge/profile.yaml`, or `docs/knowledge/profile.yaml`); if absent, bootstrap the wiki
+  (`.agents/knowledge/profile.yaml`; legacy `.agents/loop/knowledge/`, `.loop/knowledge/`, and `docs/knowledge/` are read as fallbacks); if absent, bootstrap the wiki
   and run capability-discovery, then seed `index.md`, `capabilities.md`, and the profile.
 - **Continuous Loop Recurrence & Unbroken Chaining (In-Session Execution)**: Perform one atomic step per iteration,
   persist it to the journal, and continue immediately without human prompts. Chain steps mechanically:
@@ -132,7 +132,7 @@ and [project profile](references/project-profile.md).
 - **Pipeline Only**: Execute the project's declared canonical [pipeline](references/pipeline-contract.md)
   stages. Never hand-roll analysis or produce numbers the pipeline cannot reproduce from a
   committed snapshot.
-- **Pre-Evaluation Snapshot Protocol**: Before long-running evaluators/benchmarks/backtests,
+- **Pre-Evaluation Snapshot Protocol**: Before long-running evaluators/benchmarks,
   stage and commit candidate changes (`feat(candidate): ...`) for immutable, collision-free
   artifacts.
 - **Dual-Gate Verification**: Every candidate promotion requires (1) **Primary Metric

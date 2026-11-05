@@ -23,15 +23,23 @@ def declared_versions() -> dict[str, str]:
     """Return the version each metadata surface declares."""
     plugin = json.loads(read(".claude-plugin/plugin.json"))
     marketplace = json.loads(read("marketplace.json"))
+    try:
+        lock = json.loads(read("harness.lock"))
+    except (OSError, ValueError):
+        lock = {}
     package = PACKAGE_VERSION.search(read("skills/loop/scripts/openharness/__init__.py"))
     project = PROJECT_VERSION.search(read("pyproject.toml"))
     citation = CITATION_VERSION.search(read("CITATION.cff"))
+    plugins = marketplace.get("plugins") or []
+    first = plugins[0] if isinstance(plugins, list) and plugins else {}
+    generator = lock.get("generator") if isinstance(lock, dict) else {}
     versions = {
         "pyproject.toml": project.group(1) if project else "",
         "openharness.__version__": package.group(1) if package else "",
-        "marketplace.json": str(marketplace.get("plugins", [{}])[0].get("version", "")),
+        "marketplace.json": str(first.get("version", "")) if isinstance(first, dict) else "",
         ".claude-plugin/plugin.json": str(plugin.get("version", "")),
         "CITATION.cff": citation.group(1) if citation else "",
+        "harness.lock": str((generator or {}).get("version", "")),
     }
     return versions
 

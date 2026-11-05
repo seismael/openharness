@@ -84,19 +84,19 @@ until the target is met with coverage complete, or an actionable issue blocks pr
 
 ## 3. Durable State Reference
 
-State lives in files inside `.loop/`, so the loop survives context compaction, conversation truncation,
-and session restarts.
+State lives in files inside `.agents/loop/` and `.agents/knowledge/`, so the loop survives context compaction, conversation truncation,
+and session restarts. A legacy project that still has `.loop/` or a knowledge root under `.agents/loop/knowledge/`, `.loop/knowledge/`, or `docs/knowledge/` is read from that location.
 
 | File | Purpose | Shape |
 | :--- | :--- | :--- |
-| `.loop/loop.json` | Target objective, status, sub-targets, resume pointer | `{target, status: ACTIVE\|DONE\|STOPPED\|BLOCKED, sub_targets: [{id, statement, status}], updated_at}` |
-| `.loop/coverage.json` | Breadth proof across all required fronts | see [coverage ledger](coverage-ledger.md) |
-| `.loop/journal.jsonl` | Terse append-only step record | `{step, front, axis, action, evidence, outcome, ts}` |
-| `.loop/issues.jsonl` | Canonical findings ledger | schema `loop.issue.v1` |
-| `.loop/plans/` | Decomposed roadmaps and ranked next moves | `master_plan.md`, `next_moves.json` |
-| `.loop/knowledge/` | Project wiki for persistent knowledge compounding | `index.md`, `invariants.md`, `capabilities.md`, `decisions/` |
-| `.loop/scratch/` | Temporary working sandbox for one-off probes | clean workspace, never in repo root |
-| `.loop/scripts/` | Deterministic helper scripts and analyzers | reusable project utilities |
+| `.agents/loop/loop.json` | Target objective, status, sub-targets, resume pointer | `{target, status: ACTIVE\|DONE\|STOPPED\|BLOCKED, sub_targets: [{id, statement, status}], updated_at}` |
+| `.agents/loop/coverage.json` | Breadth proof across all required fronts | see [coverage ledger](coverage-ledger.md) |
+| `.agents/loop/journal.jsonl` | Terse append-only step record | `{step, front, axis, action, evidence, outcome, ts}` |
+| `.agents/loop/issues.jsonl` | Canonical findings ledger | schema `loop.issue.v1` |
+| `.agents/loop/plans/` | Decomposed roadmaps and ranked next moves | `master_plan.md`, `next_moves.json` |
+| `.agents/knowledge/` | Durable project wiki | `index.md`, `invariants.md`, `capabilities.md`, `decisions/` |
+| `.agents/loop/scratch/` | Temporary working sandbox for one-off probes | clean workspace, never in repo root |
+| `.agents/loop/scripts/` | Deterministic helper scripts and analyzers | reusable project utilities |
 
 **Compaction is expected and harmless.** If the conversation is summarized, re-read these
 files; they — not the transcript — are the source of truth. A brand-new session resumes by reading
@@ -118,10 +118,10 @@ specialized subagents hosted under `.agents/` — see [agent ecosystem](agent-ec
 ## 5. Token Economy
 
 Maximizing useful work per token is non-negotiable — see [token economy](token-economy.md):
-- **Index-first navigation**: Read `.loop/knowledge/index.md` (< 400 tokens) to navigate without blind filesystem sweeps.
+- **Index-first navigation**: Read `.agents/knowledge/index.md` (< 400 tokens) to navigate without blind filesystem sweeps.
 - **Byte-bounded projections only**: Consume pre-projected, size-capped views (≤ 2,500 bytes per artifact).
-- **Zero ad-hoc scratch scripts in root**: All scratch scripts go into `.loop/scratch/`.
-- **Frontier discipline**: Always check `do_not_repeat` in `.loop/loop.json` and prior decisions before sweeping.
+- **Zero ad-hoc scratch scripts in root**: All scratch scripts go into `.agents/loop/scratch/`.
+- **Frontier discipline**: Always check `do_not_repeat` in `.agents/loop/loop.json` and prior decisions before sweeping.
 - **Continuous tool execution**: Never pause for conversational pleasantries while actionable moves remain.
 
 ---

@@ -2,7 +2,7 @@
 
 - **RFC Number:** 0002
 - **Title:** Dual-Gate Verification & Mathematical Invariant Protocol
-- **Status:** Proposed Standard (Working Draft)
+- **Status:** Proposed Standard
 - **Category:** Standards Track
 - **Version:** 1.0.0-draft
 - **Date:** October 2026
@@ -78,8 +78,9 @@ To ensure reproducible provenance and prevent uncommitted workspace corruption, 
                  │                                 │
                  ▼                                 ▼
    ┌───────────────────────────┐     ┌───────────────────────────┐
-   │         ADOPTED           │     │     ATOMIC ROLLBACK       │
-   │ git commit --amend or     │     │ git reset --hard HEAD~1   │
+    │         ADOPTED           │     │     ATOMIC ROLLBACK       │
+    │ git commit --amend or     │     │ git reset --hard          │
+    │ feat(adopt): <hypothesis> │     │   "<champion-sha>"        │
    │ feat(adopt): <hypothesis> │     │ Record D-xxx in decisions/│
    │ Update loop.json champion │     │ Append rejection receipt  │
    └───────────────────────────┘     └───────────────────────────┘
@@ -93,10 +94,9 @@ An OHP engine MUST NOT execute benchmark or evaluation commands on an uncommitte
 
 ### 4.2 Atomic Rollback Semantics
 Upon rejection ($\text{Accept}(S_{\text{candidate}}) = \text{FALSE}$):
-- The engine MUST execute an immediate hard rollback to restore the incumbent champion:
-  `git reset --hard HEAD~1`
-- The engine SHALL clean any untracked evaluation artifacts:
-  `git clean -fd`
+- The engine MUST execute an immediate hard rollback to the recorded champion commit:
+  `git reset --hard "<champion-sha>"`
+- The engine SHALL remove only the untracked evaluation artifacts it created in this iteration; it MUST NOT delete pre-existing untracked work.
 - The engine MUST record the failure rationale, empirical receipts, and root cause in `knowledge/decisions/D-<iteration>.md` and append an entry to `journal.jsonl`.
 - The engine MUST NOT retry the identical code diff in subsequent iterations.
 

@@ -41,7 +41,7 @@ class McpServerTests(unittest.TestCase):
     def test_loop_verify_does_not_claim_verification(self):
         with tempfile.TemporaryDirectory(prefix="ohp_mcp_") as temporary:
             root = Path(temporary)
-            knowledge = root / ".agents" / "loop" / "knowledge"
+            knowledge = root / ".agents" / "knowledge"
             knowledge.mkdir(parents=True)
             (knowledge / "profile.yaml").write_text("schema: loop.profile.v1\n", encoding="utf-8")
             response = self.request("tools/call", root, name="loop_verify", arguments={})

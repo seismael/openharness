@@ -25,6 +25,9 @@ FORBIDDEN_DOMAIN_PATTERNS = [
     r"\bentry-gate-diagnosis\b",
     r"\bcell\b",
     r"\bcampaign\b",
+    r"\bbacktest",
+    r"\bhigh-frequency\b",
+    r"\balgorithmic-trading\b",
 ]
 
 REGEX = re.compile("|".join(FORBIDDEN_DOMAIN_PATTERNS), re.IGNORECASE)
@@ -97,6 +100,24 @@ class GenericPurityTests(unittest.TestCase):
             violations,
             [],
             "Domain leakage detected in normative RFC specifications:\n" + "\n".join(violations),
+        )
+
+    def test_guides_and_architecture_are_domain_agnostic(self):
+        """Every guide and architecture note is generic; there is no case-study exemption."""
+        violations = []
+        for folder in (ROOT / "docs" / "guides", ROOT / "docs" / "architecture"):
+            for filepath in folder.rglob("*.md"):
+                content = filepath.read_text(encoding="utf-8", errors="ignore")
+                for line_no, line in enumerate(content.splitlines(), 1):
+                    matches = REGEX.findall(line)
+                    if matches:
+                        violations.append(
+                            f"{filepath.relative_to(ROOT)}:{line_no}: found {matches} -> {line.strip()}"
+                        )
+        self.assertEqual(
+            violations,
+            [],
+            "Domain leakage detected in guides or architecture notes:\n" + "\n".join(violations),
         )
 
     def test_starter_templates_are_domain_agnostic(self):

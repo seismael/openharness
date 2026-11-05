@@ -2,7 +2,7 @@
 
 - **RFC Number:** 0011
 - **Title:** Iteration Telemetry
-- **Status:** Proposed Standard (Working Draft)
+- **Status:** Proposed Standard
 - **Category:** Standards Track
 - **Version:** 1.0.0-draft
 - **Date:** October 2026

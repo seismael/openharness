@@ -2,7 +2,7 @@
 
 - **RFC Number:** 0016
 - **Title:** Harness Lockfile and Drift Plan
-- **Status:** Proposed Standard (Working Draft)
+- **Status:** Proposed Standard
 - **Category:** Standards Track
 - **Version:** 1.0.0-draft
 - **Date:** October 2026
@@ -100,14 +100,14 @@ A change record MUST contain:
 
 | Field | Meaning |
 | :--- | :--- |
-| `change` | `added`, `removed`, `modified`, `declaration`, `component-added`, or `component-removed`. |
-| `component` | Component id, or null for a declaration change. |
+| `change` | `added`, `removed`, `modified`, `component-flags`, `component-added`, `component-removed`, `budget-changed`, `manifest-changed`, or `declaration`. |
+| `component` | Component id, or null for a budget, manifest, or declaration change. |
 | `path` | Repository-relative path, or null for a component-level change. |
 | `tokens_before` | Previous estimate, or null when the file did not exist. |
 | `tokens_after` | Current estimate, or null when the file no longer exists. |
 | `declaration` | Declaration name, present only for `declaration` changes. |
 
-A file is `modified` when both copies exist and their `sha256` differs. It is `added` or `removed` when membership differs. Changes MUST be ordered by component and then path, so two runs produce identical output.
+A file is `modified` when both copies exist and their `sha256` differs. It is `added` or `removed` when membership differs. `component-flags` records a change to `enabled` or `always_on`. `budget-changed` and `manifest-changed` record a change to the lock's `budget` or `manifest` object; these are inputs to the accepted state, so they are drift even when no file changed. Changes MUST be ordered by component and then path, with component-level changes preceding that component's file changes, so two runs produce identical output.
 
 ### 4.1 Human projection
 

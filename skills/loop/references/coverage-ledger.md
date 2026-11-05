@@ -7,7 +7,7 @@ abandoned direction is visible instead of silently dropped.
 
 ## Location and format
 
-- Declared by the profile (`paths.coverage`); default `docs/knowledge/coverage.json`.
+- Declared by the profile (`paths.coverage`); default `.agents/loop/coverage.json`.
 - One machine-readable JSON object; a human leaf may mirror it in the wiki. Keep the
   JSON authoritative.
 

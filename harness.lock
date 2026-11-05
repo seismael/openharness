@@ -38,8 +38,18 @@
       "files": [
         {
           "path": "skills/audit/SKILL.md",
-          "sha256": "93045795d123fd01ee1376c84c29ec900a634b99d3ba1f91726c0cc16b5915b5",
-          "tokens": 4336
+          "sha256": "57c15ccdd3957dbcadeb848c40b40428c1dcd40b2988c97eed506aeb67f960b4",
+          "tokens": 4353
+        },
+        {
+          "path": "skills/audit/agents/openai.yaml",
+          "sha256": "45e60d07541ac76f70eb8402806710ea6f73326cd040112bfd1c6c73fe458a04",
+          "tokens": 103
+        },
+        {
+          "path": "skills/audit/assets/icon.svg",
+          "sha256": "e9301497fa98ef56aaca7ede0857b9a18dc06c34040f0679c609a6bf49b1d38b",
+          "tokens": 105
         },
         {
           "path": "skills/audit/references/artifact-contract.md",
@@ -48,7 +58,7 @@
         },
         {
           "path": "skills/audit/references/audit-method.md",
-          "sha256": "a6ab39bc55a4c1aad0dceb04c60c0ebf71ecb4beac8536f655d50779e403cad3",
+          "sha256": "daa20a04e3f8950ccd377a2c9c04fe57b2894a637ceb7a35157685b0f57f66a8",
           "tokens": 3767
         },
         {
@@ -73,8 +83,18 @@
         },
         {
           "path": "skills/characterize/SKILL.md",
-          "sha256": "483fcb7dedaa7a8bfc1491f0f34bd9a0a0b4963458555d9fe9d1d5e0fb9a6d16",
-          "tokens": 2576
+          "sha256": "cc98e1115032f1a407bde3cdd35b56f43d92d964b5102eb316ae9099035a18fe",
+          "tokens": 2593
+        },
+        {
+          "path": "skills/characterize/agents/openai.yaml",
+          "sha256": "c96336732e6dbcee80ed125d04862a94c147474def4c085a1e199a99bc6b1b8f",
+          "tokens": 83
+        },
+        {
+          "path": "skills/characterize/assets/icon.svg",
+          "sha256": "fbb6c7314886573cd56c3f86884a65afe3b5f4ce4bf1ee6baeeeb1fa50aea7a4",
+          "tokens": 731
         },
         {
           "path": "skills/characterize/references/blueprint.md",
@@ -118,8 +138,18 @@
         },
         {
           "path": "skills/enhance/SKILL.md",
-          "sha256": "1bd01ca383e18a7dad7d2df3f7216e31a721a95808156917b33e31768c7cca77",
-          "tokens": 4220
+          "sha256": "caa6d422f4bfd732a6a692fdd4933d000a83f1d2238fde2f4f3d45d6021ab950",
+          "tokens": 4237
+        },
+        {
+          "path": "skills/enhance/agents/openai.yaml",
+          "sha256": "c6bb8356724e1cb08380f35316456ca59b3035e3eccc154a130ba63f28c67880",
+          "tokens": 84
+        },
+        {
+          "path": "skills/enhance/assets/icon.svg",
+          "sha256": "72343cc4b66256ae7de8474c7cad14e711ad84a94c473732a44f96a56124c42d",
+          "tokens": 197
         },
         {
           "path": "skills/enhance/references/assessment-domains.md",
@@ -158,13 +188,23 @@
         },
         {
           "path": "skills/knowledge/SKILL.md",
-          "sha256": "e874095091c257080a247b75815d333ceab950237dede227b48d982154c3c456",
-          "tokens": 1412
+          "sha256": "fb80f02f43dfbd9b593fc59c8cb19abb0f003d07be2fafdbfd19612f462df16a",
+          "tokens": 1447
+        },
+        {
+          "path": "skills/knowledge/agents/openai.yaml",
+          "sha256": "13e6b28d591a24381d1de580efbc57da19e6bb7e7de0aed2fa02e64b0034b0b1",
+          "tokens": 106
+        },
+        {
+          "path": "skills/knowledge/assets/icon.svg",
+          "sha256": "61a304319bc4aa72f757b328fcf1282c08b5e6b5ff869090bda7d2b6a1c39ecc",
+          "tokens": 99
         },
         {
           "path": "skills/knowledge/references/capability-discovery.md",
-          "sha256": "e660efe6709067d17a4e6e0468246df83000dfc63ae5b161420d0f7455ab13d1",
-          "tokens": 720
+          "sha256": "f3e26ae753a599193f564f215b8dfacede81d2c9a5e776721e6e3b571fd9a96f",
+          "tokens": 730
         },
         {
           "path": "skills/knowledge/references/schema-and-structure.md",
@@ -178,8 +218,18 @@
         },
         {
           "path": "skills/loop/SKILL.md",
-          "sha256": "bea73a11cfe04e2f89caaa6122579b83cccd630ecdc899757721c7dfa7cc45dc",
-          "tokens": 3448
+          "sha256": "84e4fd361aceeb2cad39b886277735d99edca5c091038499668d54c9d69e9f13",
+          "tokens": 3453
+        },
+        {
+          "path": "skills/loop/agents/openai.yaml",
+          "sha256": "1ee6ea4cd861c3cadf44d14b96dc413d970589965aad9b3c7315e71b403f0ca5",
+          "tokens": 101
+        },
+        {
+          "path": "skills/loop/assets/icon.svg",
+          "sha256": "de198e8ed449ff099ac39072286ae4decbd7142c4f29b5fc7154529befe76766",
+          "tokens": 107
         },
         {
           "path": "skills/loop/references/agent-ecosystem.md",
@@ -198,7 +248,7 @@
         },
         {
           "path": "skills/loop/references/coverage-ledger.md",
-          "sha256": "ee350b7887d6cddb0225de72f05be76b0852cbdb93b211cc02d99316cbfcb753",
+          "sha256": "3709fc250135c34a816d9482ad88f886bf96364b92d7749913a4733efe419f4c",
           "tokens": 601
         },
         {
@@ -218,13 +268,13 @@
         },
         {
           "path": "skills/loop/references/in-session-loop.md",
-          "sha256": "9e7dbfe1bb211e4285f400a618131d3a2772e78369b906bd14a1e8c060f8a93e",
-          "tokens": 2133
+          "sha256": "60822a05500479aa1a36ba49ab33cb64ff7de217ffac79b0a639368280435d47",
+          "tokens": 2191
         },
         {
           "path": "skills/loop/references/loop-protocol.md",
-          "sha256": "c89ff8c96c3fad4f6bba12c4b0b551aa8886601f3508243d79e4a760833a49ec",
-          "tokens": 1180
+          "sha256": "628b9f6a593da0146865b413fa8141ef129708e292a25800e356be4019a53e1b",
+          "tokens": 1305
         },
         {
           "path": "skills/loop/references/measurement.md",
@@ -243,28 +293,33 @@
         },
         {
           "path": "skills/loop/references/project-profile.md",
-          "sha256": "8c19d7233804d063a7e9e1f0dab2f8b6f95be77b4823eaeb086dfcad35727b73",
-          "tokens": 1464
+          "sha256": "e2f635b9ca65f4b9f2e0e2c57472fbf34a1f36800ec4753963fc9ccd9d706507",
+          "tokens": 1523
         },
         {
           "path": "skills/loop/references/self-evolution.md",
-          "sha256": "c894fb2da5b877b15f14df2be266c6b873d8196a6b935c3df5f7c82786d47744",
-          "tokens": 1931
+          "sha256": "74a96eba27e478f1477b85195b55bb6199ce7e80147ee76abecb3c7ff6ab967f",
+          "tokens": 1988
         },
         {
           "path": "skills/loop/references/token-economy.md",
-          "sha256": "e9c3f38d117cbbaa8b86f7207a3c4509483ec1dd1bb7086abf9d89870eba6c8c",
-          "tokens": 2145
+          "sha256": "8829ef49bde9204b6ef7a59fc05bd922ddfd4244efc8d376e463d4fd8d7c502b",
+          "tokens": 2162
         }
       ],
       "id": "skills",
       "kind": "skills",
-      "tokens": 72715
+      "tokens": 74848
     },
     {
       "always_on": false,
       "enabled": true,
       "files": [
+        {
+          "path": "adapters/opencode/commands/loop.md",
+          "sha256": "1b3d247e43360454687f9ce9d44617edf1b2c1a2fcd026f9f6fad3dbe305c2ff",
+          "tokens": 440
+        },
         {
           "path": "adapters/opencode/commands/openharness.md",
           "sha256": "eed9a373d2eac2661ab0f1e5892f3a8a80414eb32d4fb11eaa00806048318ba4",
@@ -273,7 +328,7 @@
       ],
       "id": "commands",
       "kind": "tool_guidance",
-      "tokens": 1140
+      "tokens": 1580
     },
     {
       "always_on": false,
@@ -294,11 +349,6 @@
       "enabled": true,
       "files": [
         {
-          "path": "skills/audit/scripts/test_validate_audit.py",
-          "sha256": "f2ef3559d0e3269de92b6471e7e3e72cc5b2f33a1d393f20ef682c14d1eea167",
-          "tokens": 6970
-        },
-        {
           "path": "skills/audit/scripts/validate_audit.py",
           "sha256": "bef5fb9bbc42e49819158083f7f47521b2b76f6cc0d5c57f722058ede18b6d95",
           "tokens": 5159
@@ -309,24 +359,9 @@
           "tokens": 3173
         },
         {
-          "path": "skills/characterize/scripts/test_change_bundle.py",
-          "sha256": "cd665616fd46c1a905f4dc5aac23f611fc2dbe3d6e50d1731bb5bbc486471e6c",
-          "tokens": 4152
-        },
-        {
           "path": "skills/enhance/scripts/review_ledger.py",
           "sha256": "bbe6cee3ab64bcb494f649c5d3b6928c4ccad78572abb438f3eb45731c124151",
           "tokens": 3381
-        },
-        {
-          "path": "skills/enhance/scripts/test_review_ledger.py",
-          "sha256": "0aee2ead2669c0bfbc7eff6f0528156345c1f6e097bb6cc50c5d6d5dfe7ecce1",
-          "tokens": 3663
-        },
-        {
-          "path": "skills/knowledge/scripts/test_validate_knowledge.py",
-          "sha256": "fa0f16e96e373cd50bdf75ae05df4e4dce0dfe926b36f80cfba1ea27557a2b80",
-          "tokens": 1541
         },
         {
           "path": "skills/knowledge/scripts/validate_knowledge.py",
@@ -340,8 +375,138 @@
         },
         {
           "path": "skills/loop/scripts/init_loop.py",
-          "sha256": "2588529dc43a1281523b7657e49d56eed7db2a9483661c0d5c70068d90bf3b21",
-          "tokens": 3002
+          "sha256": "677b457d5699e670687531f2428f23c452531184b47caf9c25323229db69ee05",
+          "tokens": 3160
+        },
+        {
+          "path": "skills/loop/scripts/openharness/__init__.py",
+          "sha256": "014c058a01d01a36393b82df0e20a3ef8882329f19211ef4737d2ef0164fe0ab",
+          "tokens": 86
+        },
+        {
+          "path": "skills/loop/scripts/openharness/__main__.py",
+          "sha256": "5ff547ba5b40114a345dbb8394a5779cab87641274df80c6fc1c33138685fa1b",
+          "tokens": 42
+        },
+        {
+          "path": "skills/loop/scripts/openharness/cli.py",
+          "sha256": "7d90341301c23daa30047320f1f96cd6d27e0f060a9bad0d3dee7879ea51b10c",
+          "tokens": 476
+        },
+        {
+          "path": "skills/loop/scripts/openharness/commands/__init__.py",
+          "sha256": "1d79a48a7066b589775b9a81222588571841bccc860f4f223f8cac68f9e7c96d",
+          "tokens": 29
+        },
+        {
+          "path": "skills/loop/scripts/openharness/commands/audit.py",
+          "sha256": "1054f26ac70f6f76a5fcbe50e041fd75983913322aabe2e5aef179c9bd860611",
+          "tokens": 605
+        },
+        {
+          "path": "skills/loop/scripts/openharness/commands/cases.py",
+          "sha256": "a5b099b89b6009ba2f68ea81d7972402d2d6cd95ec4c95a948670835d35dc086",
+          "tokens": 3229
+        },
+        {
+          "path": "skills/loop/scripts/openharness/commands/context.py",
+          "sha256": "88b3ceef4c39762a54bc4a3afe13452dfac32a407ad7ff130a5bb165daea7e9e",
+          "tokens": 1861
+        },
+        {
+          "path": "skills/loop/scripts/openharness/commands/failures.py",
+          "sha256": "d0ae850b39fb9886b91855d5519e152b92dba1b5be7d46053ecce5cf6979af5e",
+          "tokens": 1154
+        },
+        {
+          "path": "skills/loop/scripts/openharness/commands/init.py",
+          "sha256": "58dd6f5383d517698b2fa5f0e656b4e93220e819a83e9f7e14743d49c89bec4b",
+          "tokens": 1693
+        },
+        {
+          "path": "skills/loop/scripts/openharness/commands/inventory.py",
+          "sha256": "005b69781317cfb37872c262b572d6e087adace859f22e59f9789a8e3ceae9b5",
+          "tokens": 1807
+        },
+        {
+          "path": "skills/loop/scripts/openharness/commands/lock.py",
+          "sha256": "f06e2dea319f0e37ecac6b5b12ffaf93fe499afcedbdc82795b5fc43cc046578",
+          "tokens": 926
+        },
+        {
+          "path": "skills/loop/scripts/openharness/commands/plan.py",
+          "sha256": "8953b4cbdeaa19221eb68a8bf8cd4498f5324bf17ae4b97ad6b61ab24a523446",
+          "tokens": 1166
+        },
+        {
+          "path": "skills/loop/scripts/openharness/commands/policy.py",
+          "sha256": "303225ab2f5da442a1d276ef8a03957ffbf45475f81ebca804df49b6077fe976",
+          "tokens": 1689
+        },
+        {
+          "path": "skills/loop/scripts/openharness/commands/report.py",
+          "sha256": "040c26e70c737c82fa68b48a1a9867430256c16bad6f3f0093e43892ee078f9b",
+          "tokens": 3583
+        },
+        {
+          "path": "skills/loop/scripts/openharness/commands/select.py",
+          "sha256": "c9f4b822aac49474844d3c33fb66ccbccca35c0982bb7d5b0c98c2ff373ec0ac",
+          "tokens": 1696
+        },
+        {
+          "path": "skills/loop/scripts/openharness/commands/telemetry.py",
+          "sha256": "20fe705889dc320c4343aa1bdbac1570b747b14f51b41cbd1cbba7c2df7bc5aa",
+          "tokens": 1470
+        },
+        {
+          "path": "skills/loop/scripts/openharness/commands/verify.py",
+          "sha256": "c8ee1695baf6abb964ebd51274a4e49fc8aacff4f717858f93fb234e4b444fa8",
+          "tokens": 2072
+        },
+        {
+          "path": "skills/loop/scripts/openharness/digest.py",
+          "sha256": "21de26f06dddb516924e0fb52acc4c59c2bc439125d90e1bd7015ab7e4ead8c1",
+          "tokens": 409
+        },
+        {
+          "path": "skills/loop/scripts/openharness/drift.py",
+          "sha256": "7be040c1ae2cb2762528e0560182fd5a85146d30a24bd8a1b1a9796467c2de6e",
+          "tokens": 2753
+        },
+        {
+          "path": "skills/loop/scripts/openharness/errors.py",
+          "sha256": "850744f458dcb7bb6f840394ab9cf1b2d4bbe1eaac7b313d1b4c5c849fd4a66a",
+          "tokens": 140
+        },
+        {
+          "path": "skills/loop/scripts/openharness/journal.py",
+          "sha256": "c942658dd4feaab9c302ba8552428e1ffdc6cc796407178ebc8a70beb5ac9064",
+          "tokens": 153
+        },
+        {
+          "path": "skills/loop/scripts/openharness/jsonio.py",
+          "sha256": "79de17f678ef3199facf37c821c404fec18a5806eb3f72aa50b85c6e589ee700",
+          "tokens": 1375
+        },
+        {
+          "path": "skills/loop/scripts/openharness/manifest.py",
+          "sha256": "0010b5e58644a5b7d62b9981022afa671e061dbb25af2dfe5af7ed618477aadd",
+          "tokens": 3355
+        },
+        {
+          "path": "skills/loop/scripts/openharness/paths.py",
+          "sha256": "fcb971d6a087586a5bda2aa0ca285ab203693c1abbf95c2c4078a5796a95ef04",
+          "tokens": 346
+        },
+        {
+          "path": "skills/loop/scripts/openharness/receipts.py",
+          "sha256": "edb29028e3ea25a52bc1ca37d202a3b79f88868ce46b421e6fc4b3e8e192a7c9",
+          "tokens": 158
+        },
+        {
+          "path": "skills/loop/scripts/openharness/schemas.py",
+          "sha256": "3e3f9beffefbfecd03a63c55f57caafd5bbf766330a6490ed9de0ce3bba0e9e5",
+          "tokens": 232
         },
         {
           "path": "skills/loop/scripts/openharness_audit.py",
@@ -394,64 +559,42 @@
           "tokens": 805
         },
         {
-          "path": "skills/loop/scripts/test_ast_slice.py",
-          "sha256": "9ce6d265c171b609fe0620bf00071acc2ea268c9e990f79b4bac09ffc2548d2c",
-          "tokens": 647
-        },
-        {
-          "path": "skills/loop/scripts/test_loop_scripts.py",
-          "sha256": "aa29397a092a6a9c779e50711a121201094585c869a1dae2ae5eee94f9f79f68",
-          "tokens": 989
-        },
-        {
-          "path": "skills/loop/scripts/test_openharness_audit.py",
-          "sha256": "7434e1d9fbb1ca28ae99b786501108532d3ae30bfcec5517bf555162855581be",
-          "tokens": 2258
-        },
-        {
-          "path": "skills/loop/scripts/test_openharness_cases.py",
-          "sha256": "4b07b3447db72956b9db05f5dd363f61b3e494d4c6fad15c5fb613b1cbe6e03e",
-          "tokens": 2181
-        },
-        {
-          "path": "skills/loop/scripts/test_openharness_failures.py",
-          "sha256": "e9914690606ba41364edffc525d26e91383003a3cf5029a7da67fe0c144436f2",
-          "tokens": 1245
-        },
-        {
-          "path": "skills/loop/scripts/test_openharness_inventory.py",
-          "sha256": "cef48629bbb3aa5166830e2dedf6c89cf1e669edeb6777264af240c275923eb6",
-          "tokens": 1711
-        },
-        {
-          "path": "skills/loop/scripts/test_openharness_policy.py",
-          "sha256": "4286386d4467e364a2ff95c6595d2ab2663f14f3d7d02fcbff0ac27f8703adcf",
-          "tokens": 1572
-        },
-        {
-          "path": "skills/loop/scripts/test_openharness_select.py",
-          "sha256": "cf06256f74b3241cf1206496596f5c935206cbd27dd7b4c47ec0a85b83aad53e",
-          "tokens": 1119
-        },
-        {
-          "path": "skills/loop/scripts/test_openharness_telemetry.py",
-          "sha256": "7221c9c37892eea9403d75a3d54a99a0e28c6e8fb46ebb6c5c11d87ed80f28ec",
-          "tokens": 1609
-        },
-        {
-          "path": "skills/loop/scripts/test_openharness_verify.py",
-          "sha256": "30d2746a3cc8911114f58f3a49836c3898a0d5893a8e9fad076530f38986d47c",
-          "tokens": 1313
-        },
-        {
           "path": "skills/loop/scripts/validate_loop.py",
-          "sha256": "1079c950d3170a64b78619c2a584187faa418c7b46d7a67a8672d0f63def710d",
-          "tokens": 1738
+          "sha256": "8ccceb92fe731b933027a10e12ae8f587d5938669e4d9c634bc1c2ad17817364",
+          "tokens": 1688
         }
       ],
       "id": "scripts",
       "kind": "scripts",
-      "tokens": 52393
+      "tokens": 54036
+    },
+    {
+      "always_on": false,
+      "enabled": true,
+      "files": [
+        {
+          "path": "harness/policy/mutation-exactness.md",
+          "sha256": "440f8c431f36922fda5afdb90d68f18871af3d126b379e3d37d0ec7f83caefd3",
+          "tokens": 447
+        }
+      ],
+      "id": "policy-guard",
+      "kind": "guardrails",
+      "tokens": 447
+    },
+    {
+      "always_on": false,
+      "enabled": true,
+      "files": [
+        {
+          "path": "action.yml",
+          "sha256": "55752d4883802b50e2b6705ef6859a463b1524641476ca9a16b33cdbd34ba045",
+          "tokens": 1006
+        }
+      ],
+      "id": "ci-action",
+      "kind": "tool_guidance",
+      "tokens": 1006
     },
     {
       "always_on": false,
@@ -483,30 +626,30 @@
       "files": [
         {
           "path": "tools/mcp_server.py",
-          "sha256": "9dc7d6fff652b9b7e1e557888f353e8d83d624806a6cef4c8c04090ad64d3993",
-          "tokens": 1640
+          "sha256": "deb91d15b465c320ff0f7a7f891f4c1f5830925c7727d4f836a4752fc2921061",
+          "tokens": 2004
         }
       ],
       "id": "mcp",
       "kind": "plugins",
-      "tokens": 1640
+      "tokens": 2004
     }
   ],
   "declarations": {
     "cases": {
       "path": "cases.json",
-      "sha256": "17c8d03bc1194f7382b4cb798c24425d06298f1d926d5d4316031a1f7a8f37e4"
+      "sha256": "a3b1d29e58a1c8d4c87dee3632d59b77b57d42c656666c3e15b7ab89dffd81d4"
     },
     "policy": {
       "path": "policy.json",
-      "sha256": "e0af8f952603b5d422ff44daf69476ff1296854f0c1120bd35c74479f34034bb"
+      "sha256": "2a51bd9993f319bbdd5d2e29600d897cad4310cce10b95701977237f29b4f915"
     },
     "requirements": {
       "path": "requirements.json",
       "sha256": "adc82347235660af82f0a1e54ece6753a9c14d806489fa30f49125c668201993"
     }
   },
-  "fingerprint": "58cf419c475b54888ab96a138df97693942fcb34189e988a2b90ac27d055663d",
+  "fingerprint": "a2842e28c736c60a6e21cd69138e26af8310f4a988aab308f4387f81e2193340",
   "generator": {
     "name": "openharness",
     "version": "0.2.0"
@@ -515,8 +658,8 @@
   "schema": "openharness.lock.v1",
   "totals": {
     "always_on_tokens": 762,
-    "components": 8,
-    "files": 83,
-    "total_tokens": 133874
+    "components": 10,
+    "files": 108,
+    "total_tokens": 139907
   }
 }

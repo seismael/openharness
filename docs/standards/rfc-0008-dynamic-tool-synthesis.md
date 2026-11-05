@@ -2,7 +2,7 @@
 
 - **RFC Number:** 0008
 - **Title:** Dynamic Tool & Capability Synthesis Protocol
-- **Status:** Proposed Standard (Working Draft)
+- **Status:** Proposed Standard
 - **Category:** Standards Track
 - **Version:** 1.0.0-draft
 - **Date:** October 2026
@@ -66,7 +66,7 @@ OHP standardizes tool creation as a first-class engineering lifecycle.
 ┌─────────────────────────────────────────────────────────────┐
 │ 4. Manifest & Knowledge Registration                        │
 │    - Added to .agents/loop/env.json under "tools"           │
-│    - Documented in .agents/loop/knowledge/capabilities.md   │
+│    - Documented in .agents/knowledge/capabilities.md        │
 │    - Instantly discoverable by all future loop iterations   │
 └─────────────────────────────────────────────────────────────┘
 ```

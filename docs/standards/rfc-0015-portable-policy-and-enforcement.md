@@ -2,7 +2,7 @@
 
 - **RFC Number:** 0015
 - **Title:** Portable Action Policy and Adapter Enforcement
-- **Status:** Proposed Standard (Working Draft)
+- **Status:** Proposed Standard
 - **Category:** Standards Track
 - **Version:** 1.0.0-draft
 - **Date:** October 2026

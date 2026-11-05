@@ -84,7 +84,7 @@ class InventoryTests(unittest.TestCase):
         result = self.run_inventory("--requirements", str(path))
         self.assertEqual(result.returncode, 0, result.stdout)
         payload = json.loads(result.stdout)
-        self.assertEqual(payload["requirements"], {"total": 1, "met": 1})
+        self.assertEqual(payload["requirements"], {"total": 1, "met": 1, "declared": True})
         self.assertEqual(payload["gaps"], [])
 
     def test_unmet_required_gap_blocks(self):

@@ -21,7 +21,12 @@
     {
       "id": "skills",
       "kind": "skills",
-      "paths": ["skills/*/SKILL.md", "skills/*/references/*.md"]
+      "paths": [
+        "skills/*/SKILL.md",
+        "skills/*/references/*.md",
+        "skills/*/agents/*.yaml",
+        "skills/*/assets/*.svg"
+      ]
     },
     {
       "id": "commands",
@@ -37,7 +42,36 @@
     {
       "id": "scripts",
       "kind": "scripts",
-      "paths": ["skills/*/scripts/*.py"]
+      "paths": [
+        "skills/loop/scripts/openharness/**/*.py",
+        "skills/loop/scripts/ast_slice.py",
+        "skills/loop/scripts/init_loop.py",
+        "skills/loop/scripts/promote_tool.py",
+        "skills/loop/scripts/validate_loop.py",
+        "skills/loop/scripts/openharness_audit.py",
+        "skills/loop/scripts/openharness_cases.py",
+        "skills/loop/scripts/openharness_cli.py",
+        "skills/loop/scripts/openharness_failures.py",
+        "skills/loop/scripts/openharness_inventory.py",
+        "skills/loop/scripts/openharness_policy.py",
+        "skills/loop/scripts/openharness_select.py",
+        "skills/loop/scripts/openharness_telemetry.py",
+        "skills/loop/scripts/openharness_verify.py",
+        "skills/audit/scripts/validate_audit.py",
+        "skills/characterize/scripts/change_bundle.py",
+        "skills/enhance/scripts/review_ledger.py",
+        "skills/knowledge/scripts/validate_knowledge.py"
+      ]
+    },
+    {
+      "id": "policy-guard",
+      "kind": "guardrails",
+      "paths": ["harness/policy/*.md"]
+    },
+    {
+      "id": "ci-action",
+      "kind": "tool_guidance",
+      "paths": ["action.yml"]
     },
     {
       "id": "opencode-plugin",

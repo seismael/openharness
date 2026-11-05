@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import math
 from typing import Any
 
 from .. import jsonio
@@ -216,6 +217,9 @@ def configure(parser: argparse.ArgumentParser) -> None:
 
 
 def run(args: argparse.Namespace) -> int:
+    if not math.isfinite(args.tolerance):
+        print(jsonio.spaced({"schema": VERIFY, "ok": False, "error": "--tolerance must be finite"}))
+        return EXIT_USAGE
     entries, error = load_entries(args.journal)
     if error is not None:
         print(jsonio.spaced({"schema": VERIFY, "ok": False, "error": error}))

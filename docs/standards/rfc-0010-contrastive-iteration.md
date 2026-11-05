@@ -2,7 +2,7 @@
 
 - **RFC Number:** 0010
 - **Title:** Contrastive Iteration
-- **Status:** Proposed Standard (Working Draft)
+- **Status:** Proposed Standard
 - **Category:** Standards Track
 - **Version:** 1.0.0-draft
 - **Date:** October 2026
@@ -26,7 +26,7 @@ The key words "MUST", "MUST NOT", "REQUIRED", "SHALL", "SHALL NOT", "SHOULD", "S
 - **Probe:** Execution of an exact harness state against one or more cases.
 - **Deficiency:** The named behavior class a candidate targets (planning, tool-use, context-management, delegation, knowledge, procedure, constraint, reliability, cost).
 - **Contrast:** The behavioral verdict of a probe relative to the reference execution: `mitigated`, `unchanged`, `regressed`, or `unproven`.
-- **Evidence entry:** A retained lesson in `.agents/loop/knowledge/` that cites a receipt.
+- **Evidence entry:** A retained lesson in `.agents/knowledge/` that cites a receipt.
 
 This document names abstractions only. A conforming implementation MUST NOT bind a domain's instance vocabulary into schema fields, filenames, or state paths.
 

@@ -2,7 +2,7 @@
 
 - **RFC Number:** 0003
 - **Title:** Teleological Target-Seeking & Self-Replenishing Queue Protocol
-- **Status:** Proposed Standard (Working Draft)
+- **Status:** Proposed Standard
 - **Category:** Standards Track
 - **Version:** 1.0.0-draft
 - **Date:** October 2026
@@ -130,7 +130,7 @@ In enterprise software engineering, documentation often contains notes such as *
 
 An OHP engine SHALL enforce the following strict boundary:
 1. **Live Production vs. Headless Evaluation:** Restrictions regarding operator gates apply **strictly to live production environments** (deploying to mainnet, updating live customer databases, altering production cloud infrastructure).
-2. **Unconditional Simulation Authority:** In headless evaluation (`eval` mode, test environments, simulation harnesses, backtesters), an OHP engine possesses **100% unconditional authorization** to prototype, simulate, benchmark, and falsify any candidate mechanism, formula, or architecture.
+2. **Unconditional Simulation Authority:** In headless evaluation (`eval` mode, test environments, simulation harnesses, benchmark rigs), an OHP engine possesses **100% unconditional authorization** to prototype, simulate, benchmark, and falsify any candidate mechanism, formula, or architecture.
 3. An engine MUST NOT pause or yield its turn in simulation on the grounds of inherited production conservatism.
 
 ---

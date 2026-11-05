@@ -16,6 +16,7 @@ SCRIPTS = ROOT / "skills" / "loop" / "scripts"
 
 from openharness.commands import (  # noqa: E402
     audit,
+    cases,
     failures,
     inventory,
     policy,
@@ -74,6 +75,20 @@ class ReceiptCapTests(unittest.TestCase):
             "ok": True,
         }
         self.assert_capped(telemetry.bounded(payload))
+
+    def test_cases_projection(self):
+        payload = {
+            "schema": "openharness.cases.receipt.v1",
+            "mode": "executed",
+            "cases": 100,
+            "passed": 0,
+            "results": [
+                {"id": f"case-{index}", "status": "fail", "detail": "d" * 1000}
+                for index in range(100)
+            ],
+            "ok": False,
+        }
+        self.assert_capped(cases.bounded(payload))
 
     def test_inventory_projection(self):
         payload = {

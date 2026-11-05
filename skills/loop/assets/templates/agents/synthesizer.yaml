@@ -1,6 +1,6 @@
 name: synthesizer
 role: "Log Digestion & Bounded Projection Specialist"
-description: "Expert in consuming voluminous logs, traces, backtest outputs, and error streams, projecting them into strictly bounded summaries."
+description: "Expert in consuming voluminous logs, traces, benchmark outputs, and error streams, projecting them into strictly bounded summaries."
 mode: subagent
 tools:
   - read_only

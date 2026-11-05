@@ -2,7 +2,7 @@
 
 - **RFC Number:** 0005
 - **Title:** Universal Harness Adapter Interface for Open Harness Protocol
-- **Status:** Proposed Standard (Working Draft)
+- **Status:** Proposed Standard
 - **Category:** Standards Track
 - **Version:** 1.0.0-draft
 - **Date:** October 2026
@@ -56,7 +56,8 @@ An OHP Harness Adapter SHALL fulfill four fundamental obligations:
 ## 3. Seam Discovery Protocol
 
 1. **Resolution Order:** An adapter MUST search for the repository declarative seam in the following order:
-   - Primary: `<project-root>/.agents/loop/knowledge/profile.yaml`
+   - Primary: `<project-root>/.agents/knowledge/profile.yaml`
+   - Legacy: `<project-root>/.agents/loop/knowledge/profile.yaml`
    - Legacy: `<project-root>/.loop/knowledge/profile.yaml`
    - Secondary Fallback: `<project-root>/docs/knowledge/profile.yaml`
 2. **Missing Seam Behavior:** If no profile is found, the agent SHALL scaffold the repository using its internal initialization routine (`init_loop.py`) from an appropriate starter template.

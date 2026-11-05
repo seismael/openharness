@@ -92,7 +92,7 @@ def discover(root: Path) -> list[dict[str, Any]]:
     for identifier, kind, patterns, always_on in RULES:
         matched: list[str] = []
         for pattern in patterns:
-            for candidate in sorted(root.glob(pattern)):
+            for candidate in sorted(root.glob(pattern), key=lambda path: path.as_posix()):
                 if not candidate.is_file():
                     continue
                 relative = candidate.relative_to(root).as_posix()

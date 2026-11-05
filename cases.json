@@ -51,6 +51,13 @@
       "timeout_s": 120
     },
     {
+      "id": "hardening",
+      "description": "Gate-integrity, layout, and determinism regressions stay fixed",
+      "command": "python -B -m unittest tests.test_production_hardening -q",
+      "expect": { "exit_code": 0 },
+      "timeout_s": 300
+    },
+    {
       "id": "mutation-exactness",
       "description": "Anchors come from current bytes and the policy is deployed",
       "command": "python -B -m unittest tests.test_mutation_guard -q",

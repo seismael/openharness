@@ -1,0 +1,14 @@
+interface:
+  display_name: Knowledge
+  short_description: Maintain an indexed, token-efficient project wiki
+  default_prompt: Use $knowledge to build or refresh the project's indexed knowledge
+    base under .agents/knowledge and keep it small, linked, and accurate.
+  icon_small: assets/icon.svg
+  icon_large: assets/icon.svg
+policy:
+  products:
+  - chatgpt
+  - codex
+  - api
+  - atlas
+  allow_implicit_invocation: true

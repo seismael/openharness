@@ -15,7 +15,7 @@ of rediscovering them (or missing them) every session.
 
 ## Protocol (deterministic, read-only, token-bounded)
 
-1. **Boot** — read `docs/knowledge/index.md`; load `capabilities.md` if present and
+1. **Boot** — read `.agents/knowledge/index.md` (legacy roots are read as fallbacks); load `capabilities.md` if present and
    fresh. Stop if it already answers the question.
 2. **Manifests and entry points** — read the build/manifest files to find declared
    commands, console entry points, binaries, and build/lint/test scripts. Cross-reference

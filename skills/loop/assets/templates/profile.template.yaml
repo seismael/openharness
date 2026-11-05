@@ -1,4 +1,4 @@
-# Loop project profile — copy to <project>/docs/knowledge/profile.yaml and edit.
+# Loop project profile — copy to <project>/.agents/knowledge/profile.yaml and edit.
 # Everything project-specific lives here; the loop engine stays identical for every repo.
 schema: loop.profile.v1
 project: "<project-name>"
@@ -9,10 +9,10 @@ predicate: null         # optional success predicate; enables loop-completion wh
 modes: [eval]           # allowed run modes; never list a forbidden/production mode
 
 paths:
-  loop: ".loop"                                # loop runtime state, plans, knowledge, scratch
-  agents: ".agents"                            # native skills and on-demand subagent personas
-  coverage: ".loop/coverage.json"
-  knowledge: ".loop/knowledge"
+  loop: ".agents/loop"                        # runtime state: plans, scratch, journal
+  agents: ".agents"                           # native skills and on-demand subagent personas
+  coverage: ".agents/loop/coverage.json"      # breadth ledger
+  knowledge: ".agents/knowledge"              # durable project wiki and profile
 
 boundaries:             # the fixed safety envelope the loop never weakens
   - "deterministic, reproducible execution"

@@ -8,10 +8,10 @@ How to integrate **OpenHarness** and the **Open Harness Protocol (OHP)** nativel
 
 | Harness | Integration Mechanism | Command / Activation | Memory Persistence |
 | :--- | :--- | :--- | :--- |
-| **Claude Code** | Native Plugin / Skills directory | `/loop "<target>"`, `/audit` | `.agents/loop/` |
-| **Google Antigravity (CLI & IDE)** | Native Skills + Slash Commands | `/loop "<target>"`, Subagents | `.agents/loop/` |
-| **OpenCode** | Global / Workspace Skills | Headless in-session prompt | `.agents/loop/` + DB |
-| **Cursor / Windsurf** | Model Context Protocol (MCP) + Rules | MCP Tools: `loop_status`, etc. | `.agents/loop/` |
+| **Claude Code** | Native Plugin / Skills directory | `/loop "<target>"`, `/audit` | `.agents/` |
+| **Google Antigravity (CLI & IDE)** | Native Skills + Slash Commands | `/loop "<target>"`, Subagents | `.agents/` |
+| **OpenCode** | Global / Workspace Skills | Headless in-session prompt | `.agents/` + DB |
+| **Cursor / Windsurf** | Model Context Protocol (MCP) + Rules | MCP Tools: `loop_status`, etc. | `.agents/` |
 | **Headless CI/CD (GitHub Actions)** | Native Agent Runner (`opencode run`, `claude -p`) | Scheduled nightly cron | Git PR with receipts |
 
 ---
@@ -57,7 +57,7 @@ python tools/install_skill.py --skill knowledge --to ~/.gemini/antigravity-cli/s
 ### Usage in Antigravity
 Launch with the slash command:
 ```bash
-/loop "Execute autonomous loop on this repository to achieve target in docs/knowledge/profile.yaml"
+/loop "Execute autonomous loop on this repository to achieve target in .agents/knowledge/profile.yaml"
 ```
 Antigravity automatically leverages `invoke_subagent` to delegate high-volume diagnostic analysis to read-only subagents, preserving the primary context window.
 
@@ -78,7 +78,7 @@ python tools/install_skill.py --skill knowledge --to .opencode/skills/knowledge
 Initiate an in-session loop with the standard prompt:
 ```text
 Execute the autonomous optimization loop according to skills/loop/SKILL.md:
-- Target is declared in .agents/loop/knowledge/profile.yaml.
+- Target is declared in .agents/knowledge/profile.yaml.
 - Stage minimal candidates via git snapshots before running benchmarks.
 - Enforce dual-gate verification (gain + zero regressions).
 - Record all results in .agents/loop/journal.jsonl.
@@ -104,7 +104,7 @@ still requires a probe receipt for the exact harness state (RFC-0009). The lockf
 the accepted state so a later edit becomes an attributed drift line (RFC-0016).
 
 The adapter command exposes one sub-mode per command. The commands implement RFC-0009
-through RFC-0017 and all ship inside the installed skill; without a console script, use
+through RFC-0018 and all ship inside the installed skill; without a console script, use
 `python <skill>/scripts/openharness_cli.py <command>`:
 
 | Command | Question | RFC |
@@ -162,7 +162,7 @@ Include the following directive in `.cursorrules`:
 When executing autonomous optimization or refactoring tasks:
 1. Always check loop state using the `loop_status` tool.
 2. Commit working tree changes before running evaluations (`feat(candidate): ...`).
-3. If tests or invariants fail, immediately roll back (`git reset --hard HEAD~1`).
+3. If tests or invariants fail, restore the recorded champion commit (`git reset --hard "<champion-sha>"`).
 4. Suppress verbose CLI output and return scalar JSON receipts only.
 ```
 
@@ -195,7 +195,7 @@ jobs:
         env:
           OPENCODE_API_KEY: ${{ secrets.DEEPSEEK_API_KEY }}
         run: |
-          opencode run --prompt "/loop 'Execute nightly autonomous optimization per .agents/loop/knowledge/profile.yaml'"
+          opencode run --prompt "/loop 'Execute nightly autonomous optimization per .agents/knowledge/profile.yaml'"
 
       - name: Create Pull Request with Mathematical Receipts
         uses: peter-evans/create-pull-request@v6

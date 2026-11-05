@@ -15,12 +15,12 @@ Current AI software development tools suffer from severe architectural limitatio
 4. **Premature Halting:** When a static list of prompt instructions or parameter knobs is exhausted, conventional agents halt and wait for human guidance instead of autonomously diagnosing root bottlenecks.
 
 **OHP standardizes the interface between cognitive LLM engines and target repositories**, establishing:
-- A standardized repository topology (`.agents/` and `.agents/loop/`).
+- A standardized repository topology (`.agents/loop/` for state and `.agents/knowledge/` for durable knowledge).
 - A declarative project seam (`profile.yaml`) that completely abstracts repository physics from cognitive execution.
 - A 12-front engineering taxonomy covering the complete software engineering lifecycle.
 - A mathematical dual-gate verification contract that strictly guarantees zero regressions.
 - A self-replenishing queue protocol preventing premature agent idling.
-- A radical token projection protocol enabling multi-hour, multi-day non-stop execution at negligible cost (<$0.20 per 10 hours).
+- A token projection protocol enabling multi-hour, multi-day non-stop execution with bounded per-turn context.
 
 ---
 
@@ -61,6 +61,7 @@ Formal machine-readable JSON schemas validating OHP compliant repositories:
 - [`schemas/coverage.schema.json`](schemas/coverage.schema.json): Schema for the 12-front breadth coverage ledger (`coverage.json`).
 - [`schemas/openharness.schema.json`](schemas/openharness.schema.json): Schema for the audited harness manifest (`harness.json`) and its bounded audit receipt.
 - [`schemas/cases.schema.json`](schemas/cases.schema.json): Schema for a declared evaluation case set consumed by a deterministic runner.
+- [`schemas/requirements.schema.json`](schemas/requirements.schema.json): Schema for declared capability requirements consumed by the deterministic inventory.
 - [`schemas/policy.schema.json`](schemas/policy.schema.json): Schema for a portable, last-match-wins action policy.
 - [`schemas/lock.schema.json`](schemas/lock.schema.json): Schema for the content-addressed harness lockfile and its drift inputs.
 - [`schemas/context.schema.json`](schemas/context.schema.json): Schema for the context-budget receipt with layer totals and named levers.

@@ -133,6 +133,7 @@ def build(
     manifest: dict[str, Any],
     manifest_path: str | Path,
     requirements: list[dict[str, Any]],
+    declared: bool = False,
 ) -> dict[str, Any]:
     """Return the inventory receipt for an already loaded manifest."""
     receipt = audit(manifest, manifest_path)
@@ -146,11 +147,13 @@ def build(
         "fingerprint": receipt["fingerprint"],
         "components": summary,
         "kinds_missing": missing_kinds,
-        "requirements": {"total": len(requirements), "met": met},
+        "requirements": {"total": len(requirements), "met": met, "declared": declared},
         "gaps": found,
-        "coverage": round(met / len(requirements), 4) if requirements else 1.0,
+        "coverage": (
+            round(met / len(requirements), 4) if requirements else (0.0 if declared else 1.0)
+        ),
         "truncated": False,
-        "ok": not blocking,
+        "ok": not blocking and (not declared or bool(requirements)),
     }
     return payload
 
@@ -175,7 +178,7 @@ def run(args: argparse.Namespace) -> int:
             return EXIT_USAGE
 
     assert manifest is not None
-    payload = build(manifest, args.manifest, requirements)
+    payload = build(manifest, args.manifest, requirements, declared=bool(args.requirements))
     print(bounded(payload))
     return EXIT_OK if payload["ok"] else EXIT_FINDINGS
 

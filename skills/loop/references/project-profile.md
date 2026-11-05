@@ -1,6 +1,6 @@
 # Project Profile: The Agnostic Seam
 
-Everything project-specific lives in one declarative file, `docs/knowledge/profile.yaml`.
+Everything project-specific lives in one declarative file, `.agents/knowledge/profile.yaml`.
 The loop engine and its cognition are identical for every repository; the profile tells
 them *what to optimize, what to examine, how to run it, and when to stop*. This is what
 makes the loop generically and agnostically reusable without touching engine code.
@@ -16,10 +16,10 @@ metric: "<the objective scalar/vector and how to read it>"
 predicate: "<the success predicate, if any>"        # optional; enables loop-completion
 modes: [eval]                                     # allowed run modes; never a forbidden one
 paths:
-  loop: .loop                                  # loop runtime, state, plans, scratch, and wiki root
+  loop: .agents/loop                           # runtime state, plans, and scratch
   agents: .agents                              # native skills and on-demand subagent personas
-  coverage: .loop/coverage.json
-  knowledge: .loop/knowledge
+  coverage: .agents/loop/coverage.json
+  knowledge: .agents/knowledge                 # durable project wiki
 boundaries:                                       # the fixed safety envelope
   - "<invariant the loop must never weaken>"
 fronts:                                           # coverage surface (see front-taxonomy)
@@ -45,10 +45,12 @@ completion:
 - **`target` / `metric` / `predicate`** — the loop optimizes `metric` toward `target`; if `predicate` is present
   the host may declare `completed` when it is met *and* coverage is complete.
 - **`paths`** — canonical paths for loop operation:
-  - `loop`: standard `.loop` directory holding state (`loop.json`), plans, knowledge wiki, scratch, and scripts.
+  - `loop`: runtime state under `.agents/loop/` (`loop.json`, plans, scratch, journal).
   - `agents`: standard `.agents` directory holding installed skills and on-demand specialized personas (`subagents/`).
-  - `coverage`: breadth guarantee ledger (default `.loop/coverage.json`).
-  - `knowledge`: indexed project wiki (default `.loop/knowledge`).
+  - `coverage`: breadth guarantee ledger (default `.agents/loop/coverage.json`).
+  - `knowledge`: durable indexed project wiki (default `.agents/knowledge`).
+  - Legacy `.loop/` state and knowledge under `.agents/loop/knowledge/`, `.loop/knowledge/`, or
+    `docs/knowledge/` are read as fallbacks; new writes go to the canonical paths.
 - **`modes`** — the allowed run modes. The engine must refuse anything outside them; a
   profile never lists a forbidden mode.
 - **`boundaries`** — the fixed envelope (determinism, safety, correctness). The loop may
@@ -81,10 +83,10 @@ metric: "cargo bench latency in us"
 predicate: "P99 < 100.0 AND throughput > 1_000_000"
 modes: [dev]
 paths:
-  loop: ".loop"
+  loop: ".agents/loop"
   agents: ".agents"
-  coverage: ".loop/coverage.json"
-  knowledge: ".loop/knowledge"
+  coverage: ".agents/loop/coverage.json"
+  knowledge: ".agents/knowledge"
 boundaries:
   - "zero unsafe code without explicit audit"
   - "no memory leaks"
@@ -112,10 +114,10 @@ metric: "allocs/op and B/op in dispatch benchmark"
 predicate: "allocs/op == 0"
 modes: [dev]
 paths:
-  loop: ".loop"
+  loop: ".agents/loop"
   agents: ".agents"
-  coverage: ".loop/coverage.json"
-  knowledge: ".loop/knowledge"
+  coverage: ".agents/loop/coverage.json"
+  knowledge: ".agents/knowledge"
 boundaries:
   - "goroutine leak free"
   - "race detector clean"

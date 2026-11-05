@@ -97,6 +97,40 @@
       },
       "additionalProperties": false
     },
+    "receipt_component": {
+      "type": "object",
+      "description": "One measured component row in an audit receipt.",
+      "required": ["id", "kind", "enabled", "always_on", "files", "tokens"],
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "kind": {
+          "$ref": "#/$defs/kind"
+        },
+        "enabled": {
+          "type": "boolean"
+        },
+        "always_on": {
+          "type": "boolean"
+        },
+        "files": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          },
+          "description": "Manifest-relative POSIX paths of the files that matched."
+        },
+        "tokens": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "Approximate token estimate over the matched files."
+        }
+      },
+      "additionalProperties": false
+    },
     "receipt": {
       "type": "object",
       "required": ["schema", "totals", "findings", "counts", "ok"],
@@ -119,7 +153,7 @@
         "components": {
           "type": "array",
           "items": {
-            "type": "object"
+            "$ref": "#/$defs/receipt_component"
           }
         },
         "totals": {

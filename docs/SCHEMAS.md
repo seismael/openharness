@@ -47,7 +47,7 @@ The audit derives, for each component: matched files, token estimate, and a row 
 
 ## `requirements.json` — what must exist
 
-Schema: `openharness.requirements.v1`
+Schema: `openharness.requirements.v1` · [requirements.schema.json](standards/schemas/requirements.schema.json)
 
 ```json
 {

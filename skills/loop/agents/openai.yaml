@@ -1,0 +1,14 @@
+interface:
+  display_name: Loop
+  short_description: Autonomous continuous optimization toward a target
+  default_prompt: Use $loop to run an autonomous, dual-gated optimization loop toward
+    my target, compounding verified knowledge in .agents/.
+  icon_small: assets/icon.svg
+  icon_large: assets/icon.svg
+policy:
+  products:
+  - chatgpt
+  - codex
+  - api
+  - atlas
+  allow_implicit_invocation: true

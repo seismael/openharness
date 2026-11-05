@@ -1,7 +1,7 @@
 # OpenCode adapter (OpenHarness)
 
 Binds the eight OHP harness kinds to native OpenCode surfaces and installs the
-`/openharness` command plus the read-only `harness-editor` subagent. Verified against
+`/openharness` and `/loop` commands plus the read-only `harness-editor` subagent. Verified against
 OpenCode V2 command and agent formats; undocumented for V1.
 
 ## Kind bindings
@@ -24,6 +24,7 @@ Global install (recommended — the command works in every project):
 ```bash
 mkdir -p ~/.config/opencode/commands ~/.config/opencode/agents
 cp adapters/opencode/commands/openharness.md ~/.config/opencode/commands/openharness.md
+cp adapters/opencode/commands/loop.md ~/.config/opencode/commands/loop.md
 cp adapters/opencode/agents/harness-editor.md ~/.config/opencode/agents/harness-editor.md
 ```
 
@@ -32,6 +33,7 @@ Project install:
 ```bash
 mkdir -p .opencode/commands .opencode/agents
 cp adapters/opencode/commands/openharness.md .opencode/commands/openharness.md
+cp adapters/opencode/commands/loop.md .opencode/commands/loop.md
 cp adapters/opencode/agents/harness-editor.md .opencode/agents/harness-editor.md
 ```
 
@@ -66,6 +68,7 @@ skill directory from wherever it is installed, so no project-relative path is re
 /openharness measure
 /openharness failures
 /openharness policy --tool shell --command "rm -rf build"
+/loop "maximize throughput without regressions"
 ```
 
 The command audits the declared surface, reports findings by code, and refuses to adopt a

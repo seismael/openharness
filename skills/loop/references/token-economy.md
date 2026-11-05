@@ -27,7 +27,7 @@ This reference codifies the **Nine Non-Negotiable Pillars of Token Efficiency** 
 
 ### Pillar 1: Index-First Navigation (< 400 tokens)
 - **Forbidden**: Never run open-ended tree scans (`find .`, `ls -R`, recursive directory listings) or ingest entire documentation suites.
-- **Rule**: Always start by reading `.agents/loop/knowledge/index.md` (or fallback `.loop/knowledge/index.md`).
+- **Rule**: Always start by reading `.agents/knowledge/index.md` (legacy `.agents/loop/knowledge/`, `.loop/knowledge/`, or `docs/knowledge/` is read when the canonical root is absent).
 - **Mechanism**: The index is an Obsidian-compatible Markdown document strictly bounded to < 400 tokens.
   It maps all repository concepts directly to specific leaf documents (`invariants.md`, `capabilities.md`,
   `baselines.md`, `decisions/log.md`). The agent navigates directly to the exact file required without exploratory token burn.
@@ -46,7 +46,7 @@ This reference codifies the **Nine Non-Negotiable Pillars of Token Efficiency** 
 - **Mechanism**: Keeps the project tree 100% clean, protects git worktrees from pollution, and prevents dirty-tree build failures.
 
 ### Pillar 4: Subagent Air-Gapping
-- **Forbidden**: Never parse massive compiler outputs, backtest logs, or thousands of AST nodes in the main director session.
+- **Forbidden**: Never parse massive compiler outputs, benchmark logs, or thousands of AST nodes in the main director session.
 - **Rule**: Delegate high-volume analysis to read-only subagents hosted in `.agents/subagents/`.
 - **Mechanism**: Subagents ingest large outputs, isolate root causes, and return strictly bounded summaries (≤ 2,500 bytes)
   containing only findings, exact `file:line` locations, and quantitative metrics. The main context window stays small and fast.
@@ -66,7 +66,7 @@ This reference codifies the **Nine Non-Negotiable Pillars of Token Efficiency** 
 ### Pillar 7: Context Prefix Stabilization & Prompt Cache Maximization
 - **Forbidden**: Never inject dynamic timestamps or fluctuating instructions into the top of context.
 - **Rule**: Maintain static system instructions, `env.json`, and `profile.yaml` as an invariant prefix.
-- **Mechanism**: Triggers >90% KV-cache hits on modern LLM APIs (Anthropic, Gemini, OpenAI, DeepSeek), slashing latency and token inference costs by up to 90%.
+- **Mechanism**: Keeps the prefix eligible for provider KV-cache reuse. Hit rates and price discounts are host-reported; this protocol does not guarantee them.
 
 ### Pillar 8: Mutation Exactness (RFC-0018)
 - **Invariant**: A mutation is correct only when the text it replaces is the text currently on disk.
@@ -86,7 +86,7 @@ Instead, use an **ultra-lean dynamic projection diff**:
 **Target:** {target_summary}
 **Active Move:** {current_move_title} (Plan: .agents/loop/plans/next_moves.json)
 **Previous Step:** {last_step_status} ({last_step_summary})
-**Environment:** Use `.agents/loop/env.json` for paths. Consult `.agents/loop/knowledge/index.md`.
+**Environment:** Use `.agents/loop/env.json` for paths. Consult `.agents/knowledge/index.md`.
 Execute sequential thinking in session. Verify rigorously before committing.
 ```
 

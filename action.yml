@@ -65,9 +65,11 @@ runs:
         CASES: ${{ inputs.cases }}
         FORMAT: ${{ inputs.report-format }}
         REPORT: ${{ inputs.report-path }}
+        FAIL_ON_DRIFT: ${{ inputs.fail-on-drift }}
       run: |
         set +e
-        args=(report --manifest "$MANIFEST" --lock "$LOCK" --format "$FORMAT" --output "$REPORT")
+        args=(report --manifest "$MANIFEST" --format "$FORMAT" --output "$REPORT")
+        if [ "$FAIL_ON_DRIFT" = "true" ]; then args+=(--lock "$LOCK"); fi
         if [ -n "$REQUIREMENTS" ]; then args+=(--requirements "$REQUIREMENTS"); fi
         if [ -n "$CASES" ]; then args+=(--cases "$CASES"); fi
         python -m openharness "${args[@]}"
@@ -78,31 +80,6 @@ runs:
           echo "ok=false" >> "$GITHUB_OUTPUT"
         fi
         exit 0
-
-    - name: Audit gate
-      shell: bash
-      env:
-        PYTHONPATH: ${{ github.action_path }}/skills/loop/scripts
-        MANIFEST: ${{ inputs.manifest }}
-      run: python -m openharness audit --manifest "$MANIFEST"
-
-    - name: Inventory gate
-      if: inputs.requirements != ''
-      shell: bash
-      env:
-        PYTHONPATH: ${{ github.action_path }}/skills/loop/scripts
-        MANIFEST: ${{ inputs.manifest }}
-        REQUIREMENTS: ${{ inputs.requirements }}
-      run: python -m openharness inventory --manifest "$MANIFEST" --requirements "$REQUIREMENTS"
-
-    - name: Drift gate
-      if: inputs.fail-on-drift == 'true'
-      shell: bash
-      env:
-        PYTHONPATH: ${{ github.action_path }}/skills/loop/scripts
-        MANIFEST: ${{ inputs.manifest }}
-        LOCK: ${{ inputs.lock }}
-      run: python -m openharness plan --check --manifest "$MANIFEST" --lock "$LOCK"
 
     - name: Comment on the pull request
       if: inputs.comment == 'true' && github.event_name == 'pull_request'

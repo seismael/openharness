@@ -7,6 +7,8 @@ import re
 import sys
 from pathlib import Path
 
+from openharness.paths import resolve_knowledge_dir, resolve_state_dir
+
 try:
     import yaml
 except ImportError:
@@ -39,14 +41,12 @@ def validate_loop(project_dir: Path) -> list[str]:
     errors = []
     agents_dir = project_dir / ".agents"
 
-    # Resolve loop_dir: preferred canonical is .agents/loop, fallback is .loop
-    if (agents_dir / "loop").is_dir():
-        loop_dir = agents_dir / "loop"
-    elif (project_dir / ".loop").is_dir():
-        loop_dir = project_dir / ".loop"
-    else:
+    # Resolve state canonical .agents/loop with legacy .loop fallback.
+    if not (agents_dir / "loop").is_dir() and not (project_dir / ".loop").is_dir():
         errors.append("Missing loop directory (expected .agents/loop or .loop)")
         return errors
+    loop_dir = resolve_state_dir(project_dir)
+    knowledge_dir = resolve_knowledge_dir(project_dir)
 
     # Check env.json if present
     env_file = loop_dir / "env.json"
@@ -88,11 +88,11 @@ def validate_loop(project_dir: Path) -> list[str]:
     # Check coverage.json
     coverage_file = loop_dir / "coverage.json"
     if not coverage_file.is_file():
-        # Fallback check
-        alt_coverage = project_dir / "docs" / "knowledge" / "coverage.json"
+        # Fallback check: knowledge-root ledger.
+        alt_coverage = knowledge_dir / "coverage.json"
         if not alt_coverage.is_file():
             errors.append(
-                f"Missing coverage ledger (expected {loop_dir.name}/coverage.json or docs/knowledge/coverage.json)"
+                f"Missing coverage ledger (expected {loop_dir.name}/coverage.json or knowledge/coverage.json)"
             )
     else:
         try:
@@ -100,16 +100,13 @@ def validate_loop(project_dir: Path) -> list[str]:
         except Exception as e:
             errors.append(f"{loop_dir.name}/coverage.json is invalid JSON: {e}")
 
-    # Check profile.yaml
-    profile_file = loop_dir / "knowledge" / "profile.yaml"
+    # Check profile.yaml in the resolved knowledge root.
+    profile_file = knowledge_dir / "profile.yaml"
     if not profile_file.is_file():
-        alt_profile = project_dir / "docs" / "knowledge" / "profile.yaml"
-        if not alt_profile.is_file():
-            errors.append(
-                f"Missing profile.yaml (expected {loop_dir.name}/knowledge/profile.yaml or docs/knowledge/profile.yaml)"
-            )
-        else:
-            profile_file = alt_profile
+        errors.append(
+            "Missing profile.yaml (expected .agents/knowledge/profile.yaml; "
+            "legacy .agents/loop/knowledge, .loop/knowledge, and docs/knowledge are also read)"
+        )
 
     if profile_file.is_file():
         try:
@@ -134,11 +131,7 @@ def validate_loop(project_dir: Path) -> list[str]:
             errors.append(f"{profile_file} is invalid YAML: {e}")
 
     # Check index.md token bounds (< 400 words as bounded projection)
-    index_file = loop_dir / "knowledge" / "index.md"
-    if not index_file.is_file():
-        alt_index = project_dir / "docs" / "knowledge" / "index.md"
-        if alt_index.is_file():
-            index_file = alt_index
+    index_file = knowledge_dir / "index.md"
     if index_file.is_file():
         text = index_file.read_text(encoding="utf-8")
         words = len(text.split())

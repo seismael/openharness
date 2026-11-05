@@ -13,13 +13,24 @@ from typing import Any
 
 
 def get_loop_dir(root: Path) -> Path:
-    agents_loop = root / ".agents" / "loop"
-    if agents_loop.is_dir():
-        return agents_loop
-    legacy_loop = root / ".loop"
-    if legacy_loop.is_dir():
-        return legacy_loop
-    return agents_loop
+    for relative in (".agents/loop", ".loop"):
+        candidate = root / relative
+        if candidate.is_dir():
+            return candidate
+    return root / ".agents" / "loop"
+
+
+def get_knowledge_dir(root: Path) -> Path:
+    for relative in (
+        ".agents/knowledge",
+        ".agents/loop/knowledge",
+        ".loop/knowledge",
+        "docs/knowledge",
+    ):
+        candidate = root / relative
+        if candidate.is_dir():
+            return candidate
+    return root / ".agents" / "knowledge"
 
 
 def tool_loop_status(root: Path, _args: dict) -> dict:
@@ -37,6 +48,7 @@ def tool_loop_status(root: Path, _args: dict) -> dict:
             "champion": data.get("champion", {}),
             "active_front": data.get("active_front", "orient"),
             "loop_path": str(loop_dir),
+            "knowledge_path": str(get_knowledge_dir(root)),
         }
     except Exception as exc:
         return {"error": f"Failed to parse loop.json: {exc}"}
@@ -69,6 +81,8 @@ def tool_loop_step(root: Path, _args: dict) -> dict:
 
 def tool_loop_journal(root: Path, args: dict) -> dict:
     limit = args.get("limit", 5)
+    if not isinstance(limit, int) or isinstance(limit, bool) or not 1 <= limit <= 100:
+        return {"error": "limit must be an integer 1..100"}
     loop_dir = get_loop_dir(root)
     journal_file = loop_dir / "journal.jsonl"
     if not journal_file.is_file():
@@ -86,9 +100,12 @@ def tool_loop_journal(root: Path, args: dict) -> dict:
 
 
 def tool_loop_verify(root: Path, _args: dict) -> dict:
-    profile_file = get_loop_dir(root) / "knowledge" / "profile.yaml"
+    profile_file = get_knowledge_dir(root) / "profile.yaml"
     if not profile_file.is_file():
-        return {"error": "Missing profile.yaml in knowledge/"}
+        return {
+            "error": "Missing profile.yaml in the project knowledge root "
+            "(.agents/knowledge, with legacy fallbacks)."
+        }
     return {
         "status": "declared",
         "verified": False,
@@ -123,10 +140,24 @@ TOOLS: dict[str, dict[str, Any]] = {
 }
 
 
-def handle_request(request: dict, root: Path) -> dict:
+def handle_request(request: dict, root: Path) -> dict | None:
+    if not isinstance(request, dict):
+        return {
+            "jsonrpc": "2.0",
+            "id": None,
+            "error": {"code": -32600, "message": "Invalid Request"},
+        }
     msg_id = request.get("id")
     method = request.get("method")
     params = request.get("params", {})
+    if not isinstance(params, dict):
+        if msg_id is None:
+            return None
+        return {
+            "jsonrpc": "2.0",
+            "id": msg_id,
+            "error": {"code": -32602, "message": "Invalid params"},
+        }
 
     if method == "initialize":
         return {
@@ -154,6 +185,8 @@ def handle_request(request: dict, root: Path) -> dict:
         tool_name = params.get("name")
         arguments = params.get("arguments", {})
         if tool_name not in TOOLS:
+            if msg_id is None:
+                return None
             return {
                 "jsonrpc": "2.0",
                 "id": msg_id,
@@ -166,6 +199,8 @@ def handle_request(request: dict, root: Path) -> dict:
             "result": {"content": [{"type": "text", "text": json.dumps(result, indent=2)}]},
         }
 
+    if msg_id is None:
+        return None
     return {
         "jsonrpc": "2.0",
         "id": msg_id,
@@ -183,11 +218,20 @@ def main() -> None:
             continue
         try:
             request = json.loads(line)
-            response = handle_request(request, root)
-            sys.stdout.write(json.dumps(response) + "\n")
-            sys.stdout.flush()
         except json.JSONDecodeError:
             continue
+        try:
+            response = handle_request(request, root)
+        except (OSError, ValueError, TypeError) as error:
+            response = {
+                "jsonrpc": "2.0",
+                "id": request.get("id") if isinstance(request, dict) else None,
+                "error": {"code": -32603, "message": str(error)},
+            }
+        if response is None:
+            continue
+        sys.stdout.write(json.dumps(response) + "\n")
+        sys.stdout.flush()
 
 
 if __name__ == "__main__":

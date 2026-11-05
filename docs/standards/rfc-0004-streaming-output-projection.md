@@ -2,7 +2,7 @@
 
 - **RFC Number:** 0004
 - **Title:** Streaming Output Projection & Radical Token Economics
-- **Status:** Proposed Standard (Working Draft)
+- **Status:** Proposed Standard
 - **Category:** Standards Track
 - **Version:** 1.0.0-draft
 - **Date:** October 2026
@@ -12,7 +12,7 @@
 
 ## Abstract
 
-This document defines the normative requirements for **Streaming Output Projection** and **Radical Token Economics** in the Open Harness Protocol (OHP). Unconstrained AI coding agents rapidly deplete LLM context windows by streaming raw compilation, test runner, and benchmark outputs directly into conversational history. This specification mandates process-level stdout suppression, single-line scalar JSON projection wrapping, context prefix invariance, and prompt cache alignment, enabling multi-hour, multi-day autonomous research sessions at negligible operating expense (<$0.20 per 10 hours).
+This document defines the normative requirements for **Streaming Output Projection** and **Radical Token Economics** in the Open Harness Protocol (OHP). Unconstrained AI coding agents rapidly deplete LLM context windows by streaming raw compilation, test runner, and benchmark outputs directly into conversational history. This specification mandates process-level stdout suppression, single-line scalar JSON projection wrapping, context prefix invariance, and prompt cache alignment, enabling multi-hour, multi-day autonomous research sessions at substantially lower operating expense than unprojected streaming.
 
 ---
 
@@ -26,7 +26,7 @@ The key words "MUST", "MUST NOT", "REQUIRED", "SHALL", "SHALL NOT", "SHOULD", "S
 
 ## 2. Motivation: The Token Burn Catastrophe
 
-In standard agentic frameworks, executing a test suite or backtester results in thousands of lines of terminal output being echoed directly into the agent's context window.
+In standard agentic frameworks, executing a test suite or benchmark results in thousands of lines of terminal output being echoed directly into the agent's context window.
 
 ```
 Standard Agent:
@@ -35,7 +35,8 @@ Result: Context window saturates in 15 turns; costs $15–$50/hour; triggers los
 
 OHP Engine:
 LLM -> runs pytest | Out-Null -> reads single-line scalar JSON receipt (150 tokens)
-Result: Runs 130+ turns continuously; costs <$0.20 total; 96.9% prompt cache hit rate.
+Result (illustrative, not a measured benchmark): bounded per-turn context; cost and
+cache behaviour depend on the host and model provider.
 ```
 
 OHP eliminates token waste through two core mechanisms: **Projection Filtering** and **Prefix Invariance**.
@@ -71,8 +72,8 @@ To maximize prompt cache hit rates, an OHP engine MUST maintain static prefix or
 
 An engine MUST NOT insert dynamic timestamps, random IDs, or changing counters into the static prefix head.
 
-### 4.2 Cache Efficiency Target
-An OHP-compliant engine SHOULD achieve an average **Prompt Cache Hit Rate of $\ge 90\%$** across sessions exceeding 20 iterations.
+### 4.2 Cache Alignment
+Conformance is the byte-static prefix, not a measured hit rate. An OHP-compliant engine MUST keep the prefix described in 4.1 byte-identical across iterations so a host that implements prompt caching can reuse it. Any cache-hit or discount figure is host-reported and MUST NOT be presented as a protocol measurement.
 
 ---
 
@@ -85,20 +86,9 @@ When long-running agent sessions reach maximum context capacity:
 
 ---
 
-## 6. Non-Normative Case Study: Production High-Frequency Systems Audit
+## 6. Non-Normative Illustration
 
 > [!NOTE]
-> The empirical measurements below document real-world performance on a high-throughput financial computing platform. The OHP streaming projection and token caching standard is fully language- and domain-agnostic, applying identically to compilers, databases, distributed microservices, and web applications.
+> Projection wrapping bounds what a turn returns to the model; the resulting cost and cache behaviour depend on the host, model provider, and workload. No cost or cache figure is a conformance claim.
 
-The OHP token economics standard was validated in an overnight production audit on **Apex**, a high-frequency platform:
-
-| Metric | Measured Value | Standard Threshold |
-| :--- | :--- | :--- |
-| **Session Duration** | 10 hours, 25 minutes | $\ge 6$ hours |
-| **Engine Iterations / Turns** | 132 turns | $\ge 50$ turns |
-| **Total Cached Tokens Read** | 14,832,896 tokens | — |
-| **Prompt Cache Hit Rate** | **96.93%** | $\ge 90.0\%$ |
-| **Total Session API Cost** | **$0.1938** (less than $0.20) | $\le \$2.00$ |
-| **Average Cost per Turn** | **$0.00147** (~1/7th of 1 cent) | $\le \$0.02$ |
-
-This establishes OHP as the most economically viable autonomous agent protocol in industry literature.
+A host that suppresses raw output and reads a scalar receipt returns a bounded observation per turn. Whether that is cheaper than streaming depends on the provider's token accounting and cache policy, which this protocol does not measure. Deterministic conformance is limited to the observable contract: raw output is not streamed, the receipt is bounded, and the static prefix is byte-identical.

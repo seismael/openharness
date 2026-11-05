@@ -39,6 +39,7 @@ class OHPConformanceTests(unittest.TestCase):
             "coverage.schema.json",
             "openharness.schema.json",
             "cases.schema.json",
+            "requirements.schema.json",
             "policy.schema.json",
             "lock.schema.json",
             "context.schema.json",
@@ -90,9 +91,10 @@ class OHPConformanceTests(unittest.TestCase):
 
             # Validate directory structure
             loop_dir = proj_dir / ".agents" / "loop"
+            knowledge_dir = proj_dir / ".agents" / "knowledge"
             self.assertTrue(loop_dir.is_dir())
-            self.assertTrue((loop_dir / "knowledge" / "profile.yaml").is_file())
-            self.assertTrue((loop_dir / "knowledge" / "invariants.md").is_file())
+            self.assertTrue((knowledge_dir / "profile.yaml").is_file())
+            self.assertTrue((knowledge_dir / "invariants.md").is_file())
             self.assertTrue((loop_dir / "loop.json").is_file())
             self.assertTrue((loop_dir / "coverage.json").is_file())
             self.assertTrue((loop_dir / "plans" / "next_moves.json").is_file())
@@ -144,7 +146,9 @@ class OHPConformanceTests(unittest.TestCase):
             self.assertEqual(loop_data["status"], "ACTIVE")
 
             # Check profile.yaml target substitution
-            profile_content = (loop_dir / "knowledge" / "profile.yaml").read_text(encoding="utf-8")
+            profile_content = (proj_dir / ".agents" / "knowledge" / "profile.yaml").read_text(
+                encoding="utf-8"
+            )
             self.assertIn(target_str, profile_content)
 
             # Check subagent personas are created in both .agents/subagents/ and .opencode/agent/

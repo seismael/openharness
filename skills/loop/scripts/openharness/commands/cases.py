@@ -11,6 +11,8 @@ from typing import Any
 from .. import jsonio
 from ..errors import EXIT_FINDINGS, EXIT_OK, EXIT_USAGE, OpenHarnessError
 from ..schemas import CASES, CASES_RECEIPT
+from .policy import PolicyError, load_policy
+from .policy import evaluate as evaluate_policy
 
 HELP = "run declared evaluation cases"
 DESCRIPTION = "Run declared evaluation cases."
@@ -164,13 +166,21 @@ def validate(cases: list[Any]) -> list[dict[str, Any]]:
     return problems
 
 
-def evaluate(case: dict[str, Any], workdir: Path) -> dict[str, Any]:
+def evaluate(
+    case: dict[str, Any], workdir: Path, policy: dict[str, Any] | None = None
+) -> dict[str, Any]:
     """Execute one case and return its result record."""
     identifier = case["id"]
     command = case["command"]
     timeout = case.get("timeout_s", DEFAULT_TIMEOUT)
     expect = case.get("expect", {})
     record: dict[str, Any] = {"id": identifier, "status": "fail", "detail": ""}
+    if policy is not None:
+        decision = evaluate_policy(policy, {"tool": "shell", "command": command})
+        if decision["verdict"] != "allow":
+            record["status"] = "blocked"
+            record["detail"] = f"policy {decision['verdict']}: {decision['reason']}"
+            return record
     try:
         completed = subprocess.run(
             command,
@@ -226,9 +236,10 @@ def execute_cases(
     workdir: Path,
     only: str | None = None,
     fingerprint: str = "",
+    policy: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
     selected = select_cases(cases, only)
-    results = [evaluate(case, workdir) for case in selected]
+    results = [evaluate(case, workdir, policy=policy) for case in selected]
     passed = sum(1 for item in results if item["status"] == "pass")
     receipt: dict[str, Any] = {
         "schema": RECEIPT_SCHEMA,
@@ -238,7 +249,7 @@ def execute_cases(
         "failed": len(results) - passed,
         "results": results,
         "truncated": False,
-        "ok": passed == len(results),
+        "ok": bool(results) and passed == len(results),
     }
     budget = sum(
         case.get("budget_tokens", 0) or 0
@@ -267,6 +278,7 @@ def configure(parser: argparse.ArgumentParser) -> None:
         default="",
         help="Harness state fingerprint to stamp on the receipt",
     )
+    parser.add_argument("--policy", help="Action policy that must allow every case command")
 
 
 def run(args: argparse.Namespace) -> int:
@@ -323,8 +335,22 @@ def run(args: argparse.Namespace) -> int:
         )
         return EXIT_USAGE
 
+    policy_document = None
+    if args.policy:
+        try:
+            policy_document = load_policy(args.policy)
+        except PolicyError as error:
+            print(jsonio.spaced({"schema": CONTRACT, "ok": False, "error": str(error)}))
+            return EXIT_USAGE
+
     try:
-        receipt = execute_cases(cases, workdir, only=args.only, fingerprint=args.fingerprint)
+        receipt = execute_cases(
+            cases,
+            workdir,
+            only=args.only,
+            fingerprint=args.fingerprint,
+            policy=policy_document,
+        )
     except CaseError as error:
         print(jsonio.spaced({"schema": CONTRACT, "ok": False, "error": str(error)}))
         return EXIT_USAGE

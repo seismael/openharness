@@ -2,7 +2,7 @@
 
 - **RFC Number:** 0006
 - **Title:** Subagent Orchestration & Dynamic Skill Activation Protocol
-- **Status:** Proposed Standard (Working Draft)
+- **Status:** Proposed Standard
 - **Category:** Standards Track
 - **Version:** 1.0.0-draft
 - **Date:** October 2026
@@ -115,16 +115,16 @@ Scaffolding tools (such as `skills/loop/scripts/init_loop.py`) MUST generate bot
 
 ---
 
-## 7. Non-Normative Case Study: High-Frequency Systems Skill Mapping
+## 7. Non-Normative Case Study: Generic Skill Mapping
 
 > [!NOTE]
-> The mapping below illustrates how a complex real-world project (such as a high-frequency trading platform) binds its domain-specific skills into OHP's generic canonical fronts.
+> The mapping below illustrates how a project binds its own domain-specific skills into OHP's generic canonical fronts. The skill names are illustrative; the fronts are the protocol's.
 
-| Canonical Front | Real-World Domain Skill | Assigned Role |
+| Canonical Front | Domain Skill | Assigned Role |
 | :--- | :--- | :--- |
-| `diagnose` | `entry-gate-diagnosis` (missed opportunities) | Diagnostician |
-| `diagnose` | `exit-quality-diagnosis` (peak vs realized metric give-back) | Diagnostician |
-| `improve` | `cross-case-generalization` (multi-asset evaluation) | Verifier |
+| `diagnose` | `bottleneck-profiling` (locate the dominant loss) | Diagnostician |
+| `diagnose` | `failure-reproduction` (minimal causal repro) | Diagnostician |
+| `improve` | `scenario-generalization` (behavior across cases) | Verifier |
 | `improve` | `experiment-design` (combinatorial matrix testing) | Architect |
-| `research` | `oracle-divergence-diagnosis` (theoretical limit analysis) | Synthesizer |
-| `harden` | `validation-holdout-discipline` (overfitting prevention) | Verifier |
+| `research` | `theoretical-limit-analysis` (oracle comparison) | Synthesizer |
+| `harden` | `holdout-discipline` (overfitting prevention) | Verifier |

@@ -2,7 +2,7 @@
 
 - **RFC Number:** 0001
 - **Title:** Open Harness Protocol (OHP) Core Specification
-- **Status:** Proposed Standard (Working Draft)
+- **Status:** Proposed Standard
 - **Category:** Standards Track
 - **Version:** 1.0.0-draft
 - **Date:** October 2026
@@ -48,7 +48,7 @@ An OHP-compliant repository SHALL structure its agentic memory and tool assets u
 ```
 <project-root>/
 └── .agents/
-    ├── loop/                                # OHP Engine Durable State & Memory
+    ├── loop/                                # OHP runtime state
     │   ├── loop.json                        # Active iteration, champion state, status
     │   ├── journal.jsonl                    # Immutable, append-only chronological audit ledger
     │   ├── coverage.json                    # 12-Front breadth coverage guarantee ledger
@@ -56,17 +56,22 @@ An OHP-compliant repository SHALL structure its agentic memory and tool assets u
     │   ├── env.json                         # Deterministic toolchain manifest
     │   ├── plans/
     │   │   └── next_moves.json              # Dynamic, expected-value ranked move queue
-    │   ├── knowledge/                       # Repository living wiki & invariant store
-    │   │   ├── profile.yaml                 # The declarative project seam (REQUIRED)
-    │   │   ├── invariants.md                # System invariants & boundary conditions
-    │   │   ├── capabilities.md              # Discovered execution surfaces & APIs
-    │   │   ├── baselines.md                 # Certified incumbent ground truth
-    │   │   └── decisions/                   # Immutable ledger of all prior adoptions/rejections
     │   ├── scratch/                         # Ephemeral diagnostic probes (<= 2500 bytes)
     │   └── scripts/                         # Promoted reusable diagnostic tools
+    ├── knowledge/                           # Durable repository wiki & invariant store
+    │   ├── profile.yaml                     # The declarative project seam (REQUIRED)
+    │   ├── index.md                         # Bounded (< 400 token) navigation entrypoint
+    │   ├── invariants.md                    # System invariants & boundary conditions
+    │   ├── capabilities.md                  # Discovered execution surfaces & APIs
+    │   ├── baselines.md                     # Certified incumbent ground truth
+    │   └── decisions/                       # Immutable ledger of all prior adoptions/rejections
     ├── skills/                              # Native & dynamically synthesized project skills
     └── subagents/                           # Specialized read-only personas
 ```
+
+Older repositories may keep the wiki under `.agents/loop/knowledge/`, `.loop/knowledge/`, or
+`docs/knowledge/`; readers fall back in that order, and `init_loop.py` migrates an existing
+`.agents/loop/knowledge/` directory into `.agents/knowledge/` when the canonical root is absent.
 
 ### 3.1 Backward Compatibility
 For legacy installations, if `.agents/loop/` does not exist but `.loop/` is present at the repository root, an OHP engine MUST gracefully bind to `.loop/` without error.
@@ -75,7 +80,7 @@ For legacy installations, if `.agents/loop/` does not exist but `.loop/` is pres
 
 ## 4. The Declarative Seam: `profile.yaml`
 
-The file `.agents/loop/knowledge/profile.yaml` (or `.loop/knowledge/profile.yaml`) defines the contract between the repository and the OHP engine.
+The file `.agents/knowledge/profile.yaml` defines the contract between the repository and the OHP engine. Legacy installations may keep it at `.agents/loop/knowledge/profile.yaml`, `.loop/knowledge/profile.yaml`, or `docs/knowledge/profile.yaml`; an engine MUST read the first existing location in that order.
 
 ### 4.1 Specification Schema
 
@@ -214,15 +219,16 @@ where $\succ$ denotes strict monotonic improvement according to the directionali
 
 ### 7.2 Pre-Evaluation Git Snapshot Transition
 To guarantee reproducibility and prevent uncommitted mutation contamination:
-1. The engine MUST commit all proposed modifications to git prior to initiating evaluation:
+1. The engine MUST require a clean working tree and record the champion commit SHA before evaluating a candidate.
+2. The engine MUST commit all proposed modifications to git prior to initiating evaluation:
    `git commit -m "feat(candidate): <concise hypothesis description>"`
-2. The engine executes the evaluation pipeline specified in `profile.yaml`.
-3. If `Accept(S_candidate)` is TRUE:
+3. The engine executes the evaluation pipeline specified in `profile.yaml`.
+4. If `Accept(S_candidate)` is TRUE:
    - The engine updates `loop.json` with the new champion commit.
    - The engine commits adoption records or amends commit message: `feat(adopt): ...`.
-4. If `Accept(S_candidate)` is FALSE:
-   - The engine MUST immediately roll back the working tree:
-     `git reset --hard HEAD~1`
+5. If `Accept(S_candidate)` is FALSE:
+   - The engine MUST immediately roll back the working tree to the recorded champion commit:
+     `git reset --hard "<champion-sha>"`
    - The engine MUST record the rejection in `decisions/` and append the empirical failure receipt to `journal.jsonl`.
 
 ---
@@ -273,7 +279,7 @@ Unconstrained command streaming can exhaust LLM context windows within a dozen t
    - POSIX Shell: `command > /dev/null 2>&1`
 2. **Scalar JSON Receipts:** The engine MUST extract only the final scalar result dictionary from the artifact file (e.g., `{"p99_latency_ms": 8.42, "tests_passed": 1280}`).
 3. **Input Token Cap:** Per-turn terminal feedback returned to the model context MUST NOT exceed 2,500 bytes (~500 tokens), targeting a nominal budget of 150–250 tokens per step.
-4. **Context Prefix Invariance:** The static instructions, `profile.yaml`, and system topology MUST remain byte-identical at the head of the prompt context across all iterations to achieve $\ge 90\%$ prompt cache hit rates with modern LLM inference APIs.
+4. **Context Prefix Invariance:** The static instructions, `profile.yaml`, and system topology MUST remain byte-identical at the head of the prompt context across all iterations, so that a host that implements prompt caching can reuse the prefix. No cache-hit rate is guaranteed by this protocol.
 
 ---
 
@@ -289,11 +295,11 @@ Unconstrained command streaming can exhaust LLM context windows within a dozen t
 
 To certify a repository or agent framework as **OHP v1.0 Compliant**, the implementation MUST pass the following checks:
 
-- [ ] Topology contains `.agents/loop/` (or `.loop/`) with all required state ledgers.
+- [ ] Topology contains `.agents/loop/` (or `.loop/`) with all required state ledgers and `.agents/knowledge/` for durable knowledge.
 - [ ] Declarative seam `profile.yaml` validates against `profile.schema.json`.
 - [ ] Engine executes all 12 fronts according to the dispatch priority ladder.
 - [ ] Pre-evaluation git snapshot is created before every candidate benchmark.
-- [ ] Immediate hard rollback is executed upon any invariant violation or metric drop.
+- [ ] On rejection the working tree is restored to the recorded champion commit.
 - [ ] Every iteration generates an append-only entry in `journal.jsonl`.
 - [ ] Engine automatically replenishes `plans/next_moves.json` upon queue exhaustion.
-- [ ] Engine operates at $\ge 90\%$ prompt cache efficiency via output projection wrapping.
+- [ ] Static context prefix remains byte-identical across iterations.

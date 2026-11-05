@@ -32,12 +32,8 @@ class TestLoopScripts(unittest.TestCase):
         self.assertTrue((self.project_dir / ".agents" / "loop" / "env.json").is_file())
         self.assertTrue((self.project_dir / ".agents" / "loop" / "loop.json").is_file())
         self.assertTrue((self.project_dir / ".agents" / "loop" / "coverage.json").is_file())
-        self.assertTrue(
-            (self.project_dir / ".agents" / "loop" / "knowledge" / "profile.yaml").is_file()
-        )
-        self.assertTrue(
-            (self.project_dir / ".agents" / "loop" / "knowledge" / "index.md").is_file()
-        )
+        self.assertTrue((self.project_dir / ".agents" / "knowledge" / "profile.yaml").is_file())
+        self.assertTrue((self.project_dir / ".agents" / "knowledge" / "index.md").is_file())
         self.assertTrue(
             (self.project_dir / ".agents" / "subagents" / "diagnostician.yaml").is_file()
         )
@@ -61,6 +57,7 @@ class TestLoopScripts(unittest.TestCase):
             env_data["loop_dir"],
             ".agents\\loop" if "\\" in env_data["loop_dir"] else ".agents/loop",
         )
+        self.assertEqual(env_data["knowledge_dir"].replace("\\", "/"), ".agents/knowledge")
 
         # 4. Validate project passes with zero errors
         errors = validate_loop(self.project_dir)

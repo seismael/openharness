@@ -29,10 +29,24 @@ def init_project(
         else:
             loop_dir = agents_dir / "loop"
 
+    # Durable knowledge is a sibling of the loop state, not a child of it.
+    if loop_dir == agents_dir / "loop":
+        knowledge_dir = agents_dir / "knowledge"
+        legacy_knowledge = loop_dir / "knowledge"
+        if legacy_knowledge.is_dir() and not knowledge_dir.exists():
+            shutil.move(str(legacy_knowledge), str(knowledge_dir))
+            print(
+                "Migrated "
+                f"{legacy_knowledge.relative_to(target_dir)} -> "
+                f"{knowledge_dir.relative_to(target_dir)}"
+            )
+    else:
+        knowledge_dir = loop_dir / "knowledge"
+
     # Create subdirectories
     for d in [
         loop_dir / "plans",
-        loop_dir / "knowledge" / "decisions",
+        knowledge_dir / "decisions",
         loop_dir / "scratch",
         loop_dir / "scripts",
         agents_dir / "skills",
@@ -63,6 +77,7 @@ def init_project(
             "test_cmd": "pytest",
             "entry_point": "",
             "loop_dir": str(loop_dir.relative_to(target_dir)),
+            "knowledge_dir": str(knowledge_dir.relative_to(target_dir)),
             "scratch_dir": str((loop_dir / "scratch").relative_to(target_dir)),
         }
         env_json_path.write_text(json.dumps(env_data, indent=2) + "\n", encoding="utf-8")
@@ -99,7 +114,7 @@ def init_project(
             print(f"Created {coverage_path.relative_to(target_dir)}")
 
     # 3. Initialize knowledge/profile.yaml
-    profile_path = loop_dir / "knowledge" / "profile.yaml"
+    profile_path = knowledge_dir / "profile.yaml"
     if not profile_path.exists() or force:
         tpl_prof = TEMPLATES_DIR / f"profile.{template}.yaml"
         if not tpl_prof.exists():
@@ -115,7 +130,7 @@ def init_project(
             print(f"Created {profile_path.relative_to(target_dir)}")
 
     # 4. Initialize knowledge/invariants.md
-    inv_path = loop_dir / "knowledge" / "invariants.md"
+    inv_path = knowledge_dir / "invariants.md"
     if not inv_path.exists() or force:
         inv_content = (
             "# System Invariants\n\n"
@@ -153,7 +168,7 @@ def init_project(
         print(f"Created {moves_path.relative_to(target_dir)}")
 
     # 6. Initialize knowledge/index.md
-    index_path = loop_dir / "knowledge" / "index.md"
+    index_path = knowledge_dir / "index.md"
     if not index_path.exists() or force:
         index_content = (
             "# Project Knowledge Index\n\n"

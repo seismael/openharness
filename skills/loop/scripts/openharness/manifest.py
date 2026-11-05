@@ -138,7 +138,7 @@ def require_manifest(path: str | Path) -> dict[str, Any]:
 def matched_files(root: Path, patterns: list[str]) -> list[Path]:
     files: list[Path] = []
     for pattern in patterns:
-        for candidate in sorted(root.glob(pattern)):
+        for candidate in sorted(root.glob(pattern), key=lambda path: path.as_posix()):
             if candidate.is_file() and candidate not in files:
                 files.append(candidate)
     return files

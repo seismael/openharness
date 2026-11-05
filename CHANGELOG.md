@@ -25,6 +25,14 @@ All notable changes to this project are documented here. The format follows
 - `tools/check_version.py` and `requirements-dev.txt`: one declared version
   across every metadata surface, and a pinned, reproducible development
   toolchain.
+- `requirements.schema.json`: the normative contract for declared capability
+  requirements, indexed beside the other OHP schemas.
+- An OpenCode `/loop` command and `openai.yaml`/icon metadata for the `loop` and
+  `knowledge` skills, so both are discoverable without a host-specific shim.
+- A shared knowledge layout: `.agents/knowledge/` is canonical and
+  `.agents/loop/knowledge/`, `.loop/knowledge/`, and `docs/knowledge/` are read
+  as ordered legacy fallbacks. `init_loop.py` migrates an existing
+  `.agents/loop/knowledge/` directory and records `knowledge_dir` in `env.json`.
 
 ### Changed
 
@@ -33,6 +41,10 @@ All notable changes to this project are documented here. The format follows
   hashes instead of re-reading the tree.
 - `report --execute` accepts `--workdir` and hashes the same declarations it
   evaluates.
+- Drift now detects a changed budget, manifest, or component `enabled`/`always_on`
+  flag, while a generator version change stays non-drift as RFC-0016 requires.
+- JUnit output reports only error findings as failures; warnings and info are
+  skipped, so a healthy audit no longer fails a CI reporter.
 
 ### Fixed
 
@@ -70,6 +82,13 @@ All notable changes to this project are documented here. The format follows
   matching the declared version; every action is pinned by commit SHA.
 - The Claude plugin metadata declares the shipped version and no longer
   advertises command files that do not exist.
+- Non-finite numbers are rejected on read and write, `verify`/`telemetry` reject
+  a non-finite tolerance, and every error receipt is hard-capped.
+- An empty case selection or a declared-but-empty requirements set no longer
+  certifies success. `cases`/`report --execute` can require a policy `allow`
+  verdict for every executed command.
+- The MCP server rejects invalid params, suppresses notification responses,
+  bounds journal limits, and returns a JSON-RPC error instead of crashing.
 
 ## [0.2.0] - 2026-10-24
 

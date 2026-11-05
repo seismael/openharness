@@ -200,6 +200,17 @@ def compare(locked: Mapping[str, Any], actual: Mapping[str, Any]) -> list[dict[s
                 }
             )
             continue
+        for flag in ("enabled", "always_on"):
+            if before.get(flag) != after.get(flag):
+                changes.append(
+                    {
+                        "change": "component-flags",
+                        "component": component_id,
+                        "path": None,
+                        "tokens_before": before.get("tokens", 0),
+                        "tokens_after": after.get("tokens", 0),
+                    }
+                )
         before_files = {item["path"]: item for item in before.get("files", [])}
         after_files = {item["path"]: item for item in after.get("files", [])}
         for path in sorted(set(before_files) | set(after_files)):
@@ -235,6 +246,18 @@ def compare(locked: Mapping[str, Any], actual: Mapping[str, Any]) -> list[dict[s
                         "tokens_after": new.get("tokens"),
                     }
                 )
+
+    for field in ("budget", "manifest"):
+        if locked.get(field) != actual.get(field):
+            changes.append(
+                {
+                    "change": f"{field}-changed",
+                    "component": None,
+                    "path": None,
+                    "tokens_before": None,
+                    "tokens_after": None,
+                }
+            )
 
     before_declarations = locked.get("declarations", {})
     after_declarations = actual.get("declarations", {})

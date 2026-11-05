@@ -1,0 +1,70 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://openharness.org/schemas/ohp/v1/requirements.schema.json",
+  "title": "Open Harness Protocol - Declared Capability Requirements Schema",
+  "description": "Schema for the capabilities a harness must expose, consumed by the deterministic inventory (RFC-0013). Each requirement names a component kind and optionally a specific component.",
+  "type": "object",
+  "required": ["schema", "requirements"],
+  "properties": {
+    "schema": {
+      "type": "string",
+      "enum": ["openharness.requirements.v1"]
+    },
+    "requirements": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/requirement"
+      }
+    }
+  },
+  "additionalProperties": false,
+  "$defs": {
+    "kind": {
+      "type": "string",
+      "enum": [
+        "system_prompt",
+        "guardrails",
+        "memory",
+        "tool_guidance",
+        "subagents",
+        "skills",
+        "scripts",
+        "plugins"
+      ]
+    },
+    "requirement": {
+      "type": "object",
+      "required": ["id", "kind"],
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Unique identifier within the requirement set."
+        },
+        "kind": {
+          "$ref": "#/$defs/kind"
+        },
+        "component": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Optional component id that must exist, match the kind, be enabled, and match files."
+        },
+        "requires_files": {
+          "type": "boolean",
+          "default": true,
+          "description": "When false, an enabled component matching no files still satisfies the requirement."
+        },
+        "required": {
+          "type": "boolean",
+          "default": true,
+          "description": "When false, an unmet requirement is reported but does not fail the inventory."
+        },
+        "description": {
+          "type": "string",
+          "description": "Why the capability is required."
+        }
+      },
+      "additionalProperties": false
+    }
+  }
+}

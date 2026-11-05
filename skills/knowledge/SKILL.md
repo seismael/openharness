@@ -16,7 +16,7 @@ Maintain a living, token-efficient, Obsidian-compatible Map of Content (MOC) wik
   - Every individual topic leaf is hard-capped at $\le 3\text{ KB}$ (~600 tokens).
   - **Leaf-Only Traversal**: Agents MUST NEVER stream the full wiki into context. An agent loads `index.md` first, identifies the single relevant leaf, and fetches only that file.
 - **Zero Conversational Chatter**: Wiki updates are strictly factual, dense, and structured (tables, bullet points, exact file paths). Never append conversational filler or narrative essays.
-- **Path Isolation & Discovery**: Defaults to `<project_root>/docs/knowledge/` (version-controlled) or `.<project>/knowledge/` (runtime local). Respects project repository root immutability rules.
+- **Path Isolation & Discovery**: Defaults to `<project_root>/.agents/knowledge/` (durable, version-controlled). Legacy roots (`<project_root>/docs/knowledge/`, `.loop/knowledge/`, `.agents/loop/knowledge/`) are read when the canonical root is absent. Respects project repository root immutability rules.
 
 See [wiki protocol](references/wiki-protocol.md), [schema and structure](references/schema-and-structure.md), and [capability discovery](references/capability-discovery.md) for detailed contracts.
 
@@ -67,7 +67,7 @@ When a skill finishes an investigation, execution, or decision cycle, it persist
 ## 3. Operations & Maintenance
 
 ### Bootstrapping a New Project (`init`)
-1. Determine the knowledge directory (`docs/knowledge/` or `.<project>/knowledge/`).
+1. Determine the knowledge directory (`.agents/knowledge/` for new projects; an existing legacy root is reused).
 2. Copy standard templates from `assets/templates/` into the target directory.
 3. Perform an initial autonomous reconnaissance scan (manifests, source roots, docs) to populate initial high-level facts.
 4. Run [capability discovery](references/capability-discovery.md) to populate `capabilities.md`.
@@ -86,7 +86,7 @@ If any topic leaf grows beyond **$3\text{ KB}$**:
 Run the bundled read-only validator from any directory:
 
 ```sh
-python <skill_dir>/scripts/validate_knowledge.py <project_root>/docs/knowledge
+python <skill_dir>/scripts/validate_knowledge.py <project_root>/.agents/knowledge
 ```
 
 The validator verifies:

@@ -21,18 +21,30 @@ Reducer = Callable[[dict[str, Any]], dict[str, Any]]
 
 
 def compact(payload: Mapping[str, Any]) -> str:
-    """Canonical receipt serialization."""
-    return json.dumps(payload, sort_keys=True, separators=(",", ":"))
+    """Canonical receipt serialization; non-finite numbers are rejected."""
+    return json.dumps(payload, sort_keys=True, separators=(",", ":"), allow_nan=False)
 
 
 def spaced(payload: Mapping[str, Any]) -> str:
-    """Sorted serialization with default separators, used by error receipts."""
-    return json.dumps(payload, sort_keys=True)
+    """Sorted, hard-capped serialization used by error receipts."""
+    text = json.dumps(payload, sort_keys=True, allow_nan=False)
+    if byte_size(text) <= MAX_BYTES:
+        return text
+    reduced = shrink(dict(payload))
+    text = json.dumps(reduced, sort_keys=True, allow_nan=False)
+    if byte_size(text) <= MAX_BYTES:
+        return text
+    minimal = {
+        "schema": payload.get("schema"),
+        "ok": payload.get("ok"),
+        "truncated": True,
+    }
+    return json.dumps(minimal, sort_keys=True, allow_nan=False)
 
 
 def pretty(payload: Mapping[str, Any]) -> str:
     """Reviewable serialization for files that humans edit or diff."""
-    return json.dumps(payload, indent=2, sort_keys=True)
+    return json.dumps(payload, indent=2, sort_keys=True, allow_nan=False)
 
 
 def byte_size(text: str) -> int:
@@ -99,6 +111,11 @@ def bounded(payload: dict[str, Any], reducers: Sequence[Reducer] = ()) -> str:
     return compact({"truncated": True})
 
 
+def _reject_constant(value: str) -> None:
+    """Reject NaN/Infinity so a receipt is always valid JSON."""
+    raise ValueError(f"non-finite number {value}")
+
+
 def read_json(path: str | Path, label: str = "document") -> Any:
     """Read a JSON document, raising a usage error with a stable message."""
     try:
@@ -106,8 +123,8 @@ def read_json(path: str | Path, label: str = "document") -> Any:
     except OSError as error:
         raise OpenHarnessError(f"cannot read {label}: {error}") from error
     try:
-        return json.loads(raw)
-    except json.JSONDecodeError as error:
+        return json.loads(raw, parse_constant=_reject_constant)
+    except (json.JSONDecodeError, ValueError) as error:
         raise OpenHarnessError(f"{label} is not valid JSON: {error}") from error
 
 
@@ -125,8 +142,8 @@ def load_jsonl(
         if not line:
             continue
         try:
-            value = json.loads(line)
-        except json.JSONDecodeError as error:
+            value = json.loads(line, parse_constant=_reject_constant)
+        except (json.JSONDecodeError, ValueError) as error:
             return None, f"line {number} is not valid JSON: {error}"
         if not isinstance(value, dict):
             return None, f"line {number} is not a JSON object"
