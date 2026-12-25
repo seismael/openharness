@@ -336,7 +336,7 @@ def run(args: argparse.Namespace) -> int:
 
     text = bounded(receipt)
     if args.receipt:
-        Path(args.receipt).write_text(text + "\n", encoding="utf-8", newline="\n")
+        jsonio.write_text(args.receipt, text + "\n")
     print(text)
     return EXIT_OK if receipt["ok"] else EXIT_FINDINGS
 

@@ -67,7 +67,10 @@ def tool_loop_step(root: Path, _args: dict) -> dict:
 
 
 def tool_loop_journal(root: Path, args: dict) -> dict:
-    limit = args.get("limit", 5)
+    raw_limit = args.get("limit", 5) if isinstance(args, dict) else 5
+    if isinstance(raw_limit, bool) or not isinstance(raw_limit, int):
+        return {"error": "limit must be a positive integer"}
+    limit = max(1, min(raw_limit, 100))
     loop_dir = get_loop_dir(root)
     journal_file = loop_dir / "journal.jsonl"
     if not journal_file.is_file():
@@ -122,10 +125,19 @@ TOOLS = {
 }
 
 
-def handle_request(request: dict, root: Path) -> dict:
+def handle_request(request: dict, root: Path) -> dict | None:
+    if not isinstance(request, dict):
+        return {
+            "jsonrpc": "2.0",
+            "id": None,
+            "error": {"code": -32600, "message": "Invalid Request"},
+        }
+    is_notification = "id" not in request
     msg_id = request.get("id")
     method = request.get("method")
-    params = request.get("params", {})
+    params = request.get("params")
+    if not isinstance(params, dict):
+        params = {}
 
     if method == "initialize":
         return {
@@ -134,9 +146,17 @@ def handle_request(request: dict, root: Path) -> dict:
             "result": {
                 "protocolVersion": "2024-11-05",
                 "capabilities": {"tools": {}},
-                "serverInfo": {"name": "agentic-loop-mcp", "version": "1.0.0"},
+                "serverInfo": {"name": "openharness", "version": "0.2.0"},
             },
         }
+
+    if method == "notifications/initialized" or (
+        is_notification and isinstance(method, str) and method.startswith("notifications/")
+    ):
+        return None
+
+    if method == "ping":
+        return {"jsonrpc": "2.0", "id": msg_id, "result": {}}
 
     if method == "tools/list":
         tools_list = [
@@ -151,19 +171,31 @@ def handle_request(request: dict, root: Path) -> dict:
 
     if method == "tools/call":
         tool_name = params.get("name")
-        arguments = params.get("arguments", {})
+        arguments = params.get("arguments")
+        if not isinstance(arguments, dict):
+            arguments = {}
         if tool_name not in TOOLS:
             return {
                 "jsonrpc": "2.0",
                 "id": msg_id,
                 "error": {"code": -32601, "message": f"Unknown tool: {tool_name}"},
             }
-        result = TOOLS[tool_name]["handler"](root, arguments)
+        try:
+            result = TOOLS[tool_name]["handler"](root, arguments)
+        except Exception as exc:
+            return {
+                "jsonrpc": "2.0",
+                "id": msg_id,
+                "error": {"code": -32603, "message": f"Tool execution failed: {exc}"},
+            }
         return {
             "jsonrpc": "2.0",
             "id": msg_id,
             "result": {"content": [{"type": "text", "text": json.dumps(result, indent=2)}]},
         }
+
+    if is_notification:
+        return None
 
     return {
         "jsonrpc": "2.0",
@@ -182,11 +214,19 @@ def main():
             continue
         try:
             request = json.loads(line)
-            response = handle_request(request, root)
+        except json.JSONDecodeError as exc:
+            error_response = {
+                "jsonrpc": "2.0",
+                "id": None,
+                "error": {"code": -32700, "message": f"Parse error: {exc.msg}"},
+            }
+            sys.stdout.write(json.dumps(error_response) + "\n")
+            sys.stdout.flush()
+            continue
+        response = handle_request(request, root)
+        if response is not None:
             sys.stdout.write(json.dumps(response) + "\n")
             sys.stdout.flush()
-        except json.JSONDecodeError:
-            continue
 
 
 if __name__ == "__main__":

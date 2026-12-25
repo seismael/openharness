@@ -140,8 +140,8 @@
         },
         {
           "path": "skills/loop/scripts/ast_slice.py",
-          "sha256": "d280a1d637ce948f8f9298165e8481be8a477b34f5eb51e220a7f22546dba753",
-          "tokens": 1366
+          "sha256": "0b1b9a4ce1ac8845d46c3c5e6e75511f8a893c8adc0376e3993451da3c839e80",
+          "tokens": 1417
         },
         {
           "path": "skills/loop/scripts/init_loop.py",
@@ -256,7 +256,7 @@
       ],
       "id": "scripts",
       "kind": "scripts",
-      "tokens": 52393
+      "tokens": 52444
     },
     {
       "always_on": false,
@@ -264,13 +264,13 @@
       "files": [
         {
           "path": "tools/mcp_server.py",
-          "sha256": "685516355eb125957990cc49b31cb7140db368a67902d867b95c93d07fcc77b7",
-          "tokens": 1629
+          "sha256": "4e0688a0745235dd9507f329cb2a2e9a182e5cce07a8a480774f80960033d31a",
+          "tokens": 1983
         }
       ],
       "id": "mcp",
       "kind": "plugins",
-      "tokens": 1629
+      "tokens": 1983
     }
   ],
   "declarations": {
@@ -287,7 +287,7 @@
       "sha256": "adc82347235660af82f0a1e54ece6753a9c14d806489fa30f49125c668201993"
     }
   },
-  "fingerprint": "f42f212c56ddf00873877d01bb58d5b0741e5228ed5a1f028648f70e2a95e6e7",
+  "fingerprint": "df3ce98ebef4f293a09de39d1df63fd14efb9b5d068187ea6841c434d5c8f609",
   "generator": {
     "name": "openharness",
     "version": "0.2.0"
@@ -298,6 +298,6 @@
     "always_on_tokens": 762,
     "components": 7,
     "files": 41,
-    "total_tokens": 74195
+    "total_tokens": 74600
   }
 }

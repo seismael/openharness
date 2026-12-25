@@ -9,7 +9,7 @@ from typing import Any
 
 from .. import jsonio
 from ..digest import sha256_file
-from ..errors import EXIT_FINDINGS, EXIT_OK, EXIT_USAGE
+from ..errors import EXIT_FINDINGS, EXIT_OK, EXIT_USAGE, OpenHarnessError
 from ..schemas import SELECTION
 
 HELP = "anonymize candidates and record a choice"
@@ -90,7 +90,16 @@ def run(args: argparse.Namespace) -> int:
         if not mapping_path.is_file():
             print(jsonio.spaced({"schema": CONTRACT, "ok": False, "error": "no seal"}))
             return EXIT_USAGE
-        print(mapping_path.read_text(encoding="utf-8-sig").strip())
+        try:
+            mapping_data = jsonio.read_json(mapping_path, "seal")
+        except OpenHarnessError as error:
+            print(jsonio.spaced({"schema": CONTRACT, "ok": False, "error": error.message}))
+            return EXIT_USAGE
+        if isinstance(mapping_data, dict):
+            print(jsonio.bounded(mapping_data))
+        else:
+            print(jsonio.compact({"schema": CONTRACT, "ok": False, "error": "invalid seal"}))
+            return EXIT_USAGE
         return EXIT_OK
 
     files = discover(directory)
@@ -162,7 +171,7 @@ def run(args: argparse.Namespace) -> int:
     selection["mode"] = "existing-output"
     selection["unproven"] = bool(missing)
     selection["ok"] = True
-    selection_path.write_text(jsonio.pretty(selection) + "\n", encoding="utf-8", newline="\n")
+    jsonio.write_text(selection_path, jsonio.pretty(selection) + "\n")
     print(bounded(selection))
     return EXIT_OK
 

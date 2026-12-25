@@ -106,7 +106,11 @@ def classify(entries: list[dict[str, Any]], recurrence: int = 2) -> dict[str, An
             }
         )
 
-    valid = sum(1 for entry in entries if isinstance(entry.get("iteration"), int))
+    valid = sum(
+        1
+        for entry in entries
+        if isinstance(entry.get("iteration"), int) and not isinstance(entry.get("iteration"), bool)
+    )
     counts = Counter(item["severity"] for item in findings)
     return {
         "schema": CONTRACT,

@@ -139,8 +139,12 @@ def slice_symbol(
     res = None
     if file_str.endswith(".py"):
         res = extract_python_symbol(source_text, file_str, target_symbol)
-
-    if res is None:
+        if res is None:
+            try:
+                ast.parse(source_text, filename=file_str)
+            except SyntaxError:
+                res = extract_polyglot_symbol(source_text, file_str, target_symbol)
+    else:
         res = extract_polyglot_symbol(source_text, file_str, target_symbol)
 
     if res is None:

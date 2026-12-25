@@ -95,6 +95,14 @@ runs:
         REQUIREMENTS: ${{ inputs.requirements }}
       run: python -m openharness inventory --manifest "$MANIFEST" --requirements "$REQUIREMENTS"
 
+    - name: Cases validation gate
+      if: inputs.cases != ''
+      shell: bash
+      env:
+        PYTHONPATH: ${{ github.action_path }}/skills/loop/scripts
+        CASES: ${{ inputs.cases }}
+      run: python -m openharness cases --cases "$CASES" --dry-run
+
     - name: Drift gate
       if: inputs.fail-on-drift == 'true'
       shell: bash

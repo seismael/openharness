@@ -44,8 +44,22 @@ def _receipt(
     return payload
 
 
-def _shrink(payload: dict[str, Any]) -> dict[str, Any]:
+def _drop_component_ids(payload: dict[str, Any]) -> dict[str, Any]:
     return {key: payload[key] for key in payload if key != "component_ids"}
+
+
+def _trim_changes(payload: dict[str, Any]) -> dict[str, Any]:
+    trimmed = _drop_component_ids(payload)
+    trimmed["changes"] = trimmed.get("changes", [])[:8]
+    trimmed["truncated"] = True
+    return trimmed
+
+
+def _drop_changes(payload: dict[str, Any]) -> dict[str, Any]:
+    trimmed = _drop_component_ids(payload)
+    trimmed.pop("changes", None)
+    trimmed["truncated"] = True
+    return trimmed
 
 
 def configure(parser: argparse.ArgumentParser) -> None:
@@ -79,7 +93,12 @@ def run(args: argparse.Namespace) -> int:
 
         if not args.check:
             jsonio.write_text(args.output, jsonio.pretty(actual) + "\n")
-            print(jsonio.bounded(_receipt(args.output, actual, written=True), [_shrink]))
+            print(
+                jsonio.bounded(
+                    _receipt(args.output, actual, written=True),
+                    (_drop_component_ids, _trim_changes, _drop_changes),
+                )
+            )
             return EXIT_OK
 
         locked = load_lock(args.output)
@@ -97,7 +116,7 @@ def run(args: argparse.Namespace) -> int:
             payload["component_ids"] = sorted(
                 {item["component"] for item in changes if item.get("component")}
             )
-        print(jsonio.bounded(payload, [_shrink]))
+        print(jsonio.bounded(payload, (_drop_component_ids, _trim_changes, _drop_changes)))
         return EXIT_OK if payload["match"] else EXIT_FINDINGS
     except OpenHarnessError as error:
         print(jsonio.spaced({"schema": LOCK_RECEIPT, "ok": False, "error": error.message}))

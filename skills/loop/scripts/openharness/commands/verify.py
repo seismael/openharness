@@ -8,7 +8,7 @@ from typing import Any
 
 from .. import jsonio
 from ..errors import EXIT_FINDINGS, EXIT_OK, EXIT_USAGE
-from ..journal import load_entries
+from ..journal import load_entries, number
 from ..receipts import count_severities
 from ..schemas import VERIFY
 
@@ -28,13 +28,16 @@ def bounded(payload: dict[str, Any]) -> str:
         return text
     findings = payload.get("findings")
     if isinstance(findings, list):
+        projected = dict(payload)
+        remaining = list(findings)
+        projected["findings"] = remaining
         dropped = 0
-        while findings and jsonio.byte_size(text) > jsonio.MAX_BYTES:
-            findings.pop()
+        while remaining and jsonio.byte_size(text) > jsonio.MAX_BYTES:
+            remaining.pop()
             dropped += 1
-            payload["dropped_findings"] = dropped
-            payload["truncated"] = True
-            text = jsonio.compact(payload)
+            projected["dropped_findings"] = dropped
+            projected["truncated"] = True
+            text = jsonio.compact(projected)
         if jsonio.byte_size(text) <= jsonio.MAX_BYTES:
             return text
     minimal = {
@@ -49,12 +52,11 @@ def bounded(payload: dict[str, Any]) -> str:
 
 def delta_verdict(before: Any, after: Any, direction: str, tolerance: float) -> str | None:
     """Map a measured delta onto the contrast vocabulary."""
-    if not isinstance(before, (int, float)) or not isinstance(after, (int, float)):
+    start = number(before)
+    end = number(after)
+    if start is None or end is None:
         return None
-    delta = after - before
-    if not isinstance(delta, (int, float)) or isinstance(delta, bool):
-        return None
-    gain = delta if direction == "maximize" else -delta
+    gain = (end - start) if direction == "maximize" else -(end - start)
     if gain > tolerance:
         return "mitigated"
     if gain < -tolerance:
@@ -121,7 +123,7 @@ def verify(
                     iteration,
                     "adoption requires evidence_ref",
                 )
-            if not entry.get("rationale"):
+            if not entry.get("rationale") and decision != "preserved":
                 add(
                     "rationale.missing",
                     "error",

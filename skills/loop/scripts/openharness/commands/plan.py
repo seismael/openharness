@@ -53,8 +53,22 @@ def format_text(
         lines.append(f"{mark} {item['path']} ({item['component']}){suffix}")
 
     components = {item["component"] for item in changes if item.get("component")}
-    lines.append(f"drift: {len(changes)} change(s) across {len(components)} component(s)")
-    return "\n".join(lines)
+    summary = f"drift: {len(changes)} change(s) across {len(components)} component(s)"
+    lines.append(summary)
+    text = "\n".join(lines)
+    if jsonio.byte_size(text) <= jsonio.MAX_BYTES:
+        return text
+    header = lines[:3]
+    body = lines[3:-1]
+    dropped = 0
+    while body:
+        body.pop()
+        dropped += 1
+        marker = f"... ({dropped} more change(s) truncated)"
+        text = "\n".join([*header, *body, marker, summary])
+        if jsonio.byte_size(text) <= jsonio.MAX_BYTES:
+            return text
+    return "\n".join([*header, summary])
 
 
 def configure(parser: argparse.ArgumentParser) -> None:

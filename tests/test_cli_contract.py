@@ -21,6 +21,7 @@ COMMANDS = (
     "lock",
     "plan",
     "audit",
+    "context",
     "verify",
     "select",
     "cases",
@@ -210,6 +211,95 @@ class CliContractTests(unittest.TestCase):
         receipt = json.loads(result.stdout)
         self.assertFalse(receipt["ok"])
         self.assertGreater(receipt["counts"]["error"], 0)
+
+    def test_audit_preserves_findings_when_file_lists_exceed_budget(self):
+        many = self.workdir / "scripts"
+        many.mkdir()
+        for idx in range(80):
+            (many / f"long_helper_script_name_{idx:03d}.py").write_text(
+                f"VALUE = {idx}\n", encoding="utf-8"
+            )
+        manifest = {
+            "schema": "harness.manifest.v1",
+            "name": "big",
+            "root": ".",
+            "components": [
+                {
+                    "id": "agents",
+                    "kind": "system_prompt",
+                    "paths": ["AGENTS.md"],
+                    "always_on": True,
+                },
+                {"id": "scripts", "kind": "scripts", "paths": ["scripts/*.py"]},
+                {"id": "missing", "kind": "skills", "paths": ["nope/*/SKILL.md"]},
+            ],
+        }
+        (self.workdir / "big.json").write_text(json.dumps(manifest), encoding="utf-8")
+        result = self.run_cli("audit", "--manifest", "big.json")
+        self.assertEqual(result.returncode, 1, result.stdout)
+        self.assertLessEqual(len(result.stdout.encode("utf-8")), 2500)
+        payload = json.loads(result.stdout)
+        self.assertTrue(payload["truncated"])
+        self.assertEqual(payload["dropped_findings"], 0)
+        self.assertEqual(payload["findings"][0]["code"], "component.missing")
+
+    def test_verify_rejects_boolean_metrics_and_avoids_double_error(self):
+        journal = self.workdir / "bool.jsonl"
+        entries = [
+            {
+                "ts": "2026-10-24T00:00:00Z",
+                "iteration": 1,
+                "front": "improve",
+                "hypothesis": "bool metric check",
+                "decision": "preserved",
+                "scope": "local",
+                "contrast": "mitigated",
+                "metric_before": False,
+                "metric_after": True,
+                "evidence_ref": "receipts/1.json",
+                "rationale": "",
+            }
+        ]
+        journal.write_text("\n".join(json.dumps(e) for e in entries) + "\n", encoding="utf-8")
+        result = self.run_cli("verify", "--journal", "bool.jsonl")
+        self.assertEqual(result.returncode, 1, result.stdout)
+        codes = [f["code"] for f in json.loads(result.stdout)["findings"]]
+        self.assertIn("contrast.unmeasured", codes)
+        self.assertIn("preserve.justification", codes)
+        self.assertNotIn("rationale.missing", codes)
+
+    def test_failures_ignores_boolean_iteration(self):
+        journal = self.workdir / "bool_iter.jsonl"
+        journal.write_text(
+            json.dumps({"iteration": True, "failure": {"class": "tool-misuse"}}) + "\n",
+            encoding="utf-8",
+        )
+        result = self.run_cli("failures", "--journal", "bool_iter.jsonl")
+        self.assertEqual(result.returncode, 0, result.stdout)
+        payload = json.loads(result.stdout)
+        self.assertEqual(payload["iterations"], 0)
+
+    def test_plan_text_output_is_bounded_on_large_drift(self):
+        self.assertEqual(self.run_cli("lock").returncode, 0)
+        many = self.workdir / "skills"
+        for idx in range(80):
+            folder = many / f"extra_skill_component_{idx:03d}"
+            folder.mkdir(parents=True)
+            (folder / "SKILL.md").write_text(
+                f"---\nname: s{idx}\ndescription: D{idx}\n---\nBody\n", encoding="utf-8"
+            )
+        drift = self.run_cli("plan", "--check")
+        self.assertEqual(drift.returncode, 1)
+        self.assertLessEqual(len(drift.stdout.encode("utf-8")), 2500)
+        self.assertIn("truncated", drift.stdout)
+        self.assertIn("drift: 80 change(s)", drift.stdout)
+
+    def test_cases_receipt_creates_parent_directories(self):
+        out = self.workdir / "nested" / "receipts" / "cases.json"
+        result = self.run_cli("cases", "--cases", "cases.json", "--receipt", str(out))
+        self.assertEqual(result.returncode, 0, result.stdout)
+        self.assertTrue(out.is_file())
+        self.assertTrue(json.loads(out.read_text(encoding="utf-8"))["ok"])
 
 
 if __name__ == "__main__":

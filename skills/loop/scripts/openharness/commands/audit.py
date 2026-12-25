@@ -29,14 +29,35 @@ def serialize(receipt: dict[str, Any]) -> str:
     payload = jsonio.compact(receipt)
     if jsonio.byte_size(payload) <= MAX_RECEIPT_BYTES:
         return payload
-    findings = receipt["findings"]
+
+    # Drop verbose file lists before dropping findings so diagnostics stay visible.
+    projected = dict(receipt)
+    projected["findings"] = list(receipt["findings"])
+    if isinstance(receipt.get("components"), list):
+        projected["components"] = [
+            {
+                "id": row["id"],
+                "kind": row["kind"],
+                "enabled": row["enabled"],
+                "always_on": row["always_on"],
+                "tokens": row["tokens"],
+                "file_count": len(row["files"]),
+            }
+            for row in receipt["components"]
+        ]
+    projected["truncated"] = True
+    payload = jsonio.compact(projected)
+    if jsonio.byte_size(payload) <= MAX_RECEIPT_BYTES:
+        return payload
+
+    findings = projected["findings"]
     while len(findings) > 1:
         findings.pop()
-        receipt["dropped_findings"] += 1
-        receipt["truncated"] = True
-        payload = jsonio.compact(receipt)
+        projected["dropped_findings"] += 1
+        payload = jsonio.compact(projected)
         if jsonio.byte_size(payload) <= MAX_RECEIPT_BYTES:
             return payload
+
     minimal = {
         "schema": receipt["schema"],
         "manifest": receipt["manifest"],
@@ -44,7 +65,7 @@ def serialize(receipt: dict[str, Any]) -> str:
         "totals": receipt["totals"],
         "counts": receipt["counts"],
         "truncated": True,
-        "dropped_findings": len(receipt["findings"]) + receipt["dropped_findings"],
+        "dropped_findings": len(projected["findings"]) + projected["dropped_findings"],
         "ok": receipt["ok"],
     }
     return jsonio.compact(minimal)
