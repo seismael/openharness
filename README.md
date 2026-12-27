@@ -1,52 +1,99 @@
 # OpenHarness
 
-**The deterministic control plane for agent harnesses: declare it, lock it, measure it, prove it — on every host.**
+**Host-native autonomous agent skills, specialist subagent orchestration, and deterministic harness verification.**
 
-An agent harness is everything around the model: instructions, skills, commands, subagents, tool guidance, MCP surfaces, scripts, and the policies that bound them. OpenHarness treats that harness as a versioned engineering artifact instead of an accident.
+OpenHarness gives AI coding agents—across **Google Antigravity (`agy`), OpenCode, Claude Code, Codex, and Gemini CLI**—a complete suite of 5 portable, self-contained native skills and specialized subagent orchestration. It runs 100% in-session without external background daemons or mandatory wrappers.
 
-It is not an agent runtime, a model gateway, a security scanner, or a benchmark. It is the local, model-free layer that answers four questions:
-
-| Question | Command | Artifact |
-| :--- | :--- | :--- |
-| What is my harness, and is it coherent? | `openharness audit` | Bounded audit receipt |
-| Where does the context budget go? | `openharness context` | Layered token receipt |
-| Did it change, and exactly where? | `openharness lock` / `plan` | `harness.lock`, attributed drift |
-| Does a change actually help? | `openharness cases` / `verify` / `telemetry` | Case and journal receipts |
-| Which capabilities are missing, and why did work fail? | `openharness inventory` / `failures` | Gap and failure receipts |
-
-Every command is standard-library-only Python, makes no network or model calls, caps receipts at 2500 bytes, and produces byte-identical output for identical input. That is the property that makes the rest usable in CI.
+```
+┌────────────────────────────────────────────────────────────────────────┐
+│                        AI Host Environment                             │
+│       Google Antigravity (agy) │ OpenCode │ Claude Code │ Codex        │
+├────────────────────────────────────────────────────────────────────────┤
+│                     5 Native Agent Skills                              │
+│   /loop "<target>"  │  /audit  │  /characterize  │  /enhance  │  /knowledge │
+├────────────────────────────────────────────────────────────────────────┤
+│                Specialist Subagent Orchestration                       │
+│    Director (Main Session) ──► Diagnostician │ Architect │ Verifier    │
+├────────────────────────────────────────────────────────────────────────┤
+│             Deterministic Harness Engine & CI Gates                    │
+│   Zero-dependency stdlib scripts (openharness_cli.py) │ harness.lock   │
+└────────────────────────────────────────────────────────────────────────┘
+```
 
 ---
 
-## Install
+## 1. Five Native Skills
+
+Every workflow belongs to one of five self-contained skills:
+
+| Skill | Entry Point | Purpose |
+| :--- | :--- | :--- |
+| **`loop`** | `/loop "<target>"` | Autonomous continuous optimization engine. Iteratively executes diagnosis, candidate formulation, dual-gate verification, and knowledge compounding until the objective is reached. |
+| **`audit`** | `/audit` | Comprehensive project audit (local workspace or remote URL) against goals, domain requirements, and production risks; produces structured implementation plans. |
+| **`characterize`** | `/characterize` | Tailors an AI agent's native setup, instructions, models, and permissions to goals, domains, and cost constraints. |
+| **`enhance`** | `/enhance` | Session-based agent enhancement: reviews actual interaction transcripts and optimizes instructions, workflows, and token efficiency. |
+| **`knowledge`** | `/knowledge` | Maintains an indexed, token-frugal, Obsidian-compatible local Markdown wiki (`.agents/knowledge/`) to eliminate exploration and context drift across sessions. |
+
+---
+
+## 2. One-Command Native Installation
+
+Install all 5 skills directly into your host agent's native discovery path in a single command:
 
 ```sh
-pipx install openharness
-# or
-python -m pip install openharness
+# Antigravity CLI (~/.gemini/antigravity-cli/skills/)
+python tools/install_skill.py --all --host agy
+
+# OpenCode (~/.config/opencode/skills/)
+python tools/install_skill.py --all --host opencode
+
+# Claude Code (~/.claude/skills/)
+python tools/install_skill.py --all --host claude
+
+# Codex CLI (~/.agents/skills/)
+python tools/install_skill.py --all --host codex
+
+# Gemini CLI (~/.gemini/skills/)
+python tools/install_skill.py --all --host gemini
+
+# Project-local installation (.agents/skills/ in current repo)
+python tools/install_skill.py --all --host agy --scope project
 ```
 
-From a clone, for development:
+Once installed, your agent discovers the skills natively. No external runtime or CLI wrapper is required.
+
+---
+
+## 3. Subagent Orchestration & Token Economy
+
+Complex engineering tasks fail when a single context window is flooded with search greps, compiler dumps, and raw logs. OpenHarness enforces a strict **Director-Specialist architecture**:
+
+- **Parent Session (Director)**: Holds high-level state, enforces dual gates, and applies approved mutations. Never pollutes context with raw log dumps or multi-file AST scans.
+- **Specialized Subagents** (`.agents/subagents/*.yaml` or host `.opencode/agent/*.md`, fanned out in parallel for read-only work):
+  - `diagnostician` (`pro`): Root-cause causal analysis, profiler trace digestion, bottleneck localization.
+  - `architect` (`pro`): Invariant preservation and vertical/horizontal Execution Packet formulation.
+  - `implementer` (`flash`, Single-Writer Lease): Applies `active_packet.json` (`apply_packet.py`) with RFC-0018 exactness.
+  - `verifier` (`flash`): Dual-gate verification, runtime parity checks, and incomplete-slice/regression audits.
+  - `researcher` (`flash`): Fast AST symbol mapping, domain/standards discovery, and skill/MCP gap detection.
+  - `synthesizer` (`flash_lite`): Multi-megabyte log digestion into byte-bounded projections (`≤ 2,500 bytes`).
+- **Standard Unified Directory Structure**:
+  - `.agents/knowledge/`: Bounded Map of Content (MOC) wiki (`index.md`, `invariants.md`, `architecture.md`, `capabilities.md`, `decisions.md`).
+  - `.agents/subagents/`: Host-agnostic specialist persona declarations.
+  - `.agents/loop/`: Durable state (`loop.json`, `coverage.json`, `env.json`), candidates, journals, and disposable scratchpad (`scratch/`).
+
+---
+
+## 4. Deterministic Harness Engine & CI Gating
+
+Behind the scenes, the skills execute deterministic, zero-dependency helper scripts (`skills/loop/scripts/openharness_cli.py`) to measure the harness, produce 2,500-byte receipts, and verify invariants without network access or model calls.
+
+For pull-request verification and CI gating, the same engine is available as a standalone package (`openharness`) or GitHub Action:
 
 ```sh
-python -m pip install -e ".[dev]"
+pipx install openharness       # optional standalone CLI
 ```
 
-The five skills are also installable as self-contained bundles; the `loop` skill ships the same package inside `scripts/`. See **[docs/INSTALLATION.md](docs/INSTALLATION.md)**.
-
-## Thirty seconds
-
-```sh
-cd your-repo
-openharness init              # discover AGENTS.md, skills, commands, MCP, policy
-openharness audit --manifest harness.json
-openharness lock              # write harness.lock
-openharness plan --check      # exit 0 when the tree matches the lock
-```
-
-`init` never overwrites an existing `harness.json`. If you already know your surface, write the manifest by hand; the format is one JSON object and is documented in **[docs/SCHEMAS.md](docs/SCHEMAS.md)**.
-
-## Put it in CI
+### GitHub Actions Pull Request Gate
 
 ```yaml
 - uses: seismael/openharness@v0.2.0
@@ -57,96 +104,30 @@ openharness plan --check      # exit 0 when the tree matches the lock
     comment: true
 ```
 
-The action writes a report, gates on audit findings, inventory gaps, and drift, and can keep a single updated comment on the pull request. Without the action:
+### The Deterministic Surface Contract
 
-```sh
-openharness audit --manifest harness.json
-openharness context --manifest harness.json --check
-openharness inventory --manifest harness.json --requirements requirements.json
-openharness cases --cases cases.json --workdir .
-openharness lock --check
-openharness plan --check
-```
+| Question | Command | Artifact |
+| :--- | :--- | :--- |
+| What is my harness, and is it coherent? | `openharness audit` | Bounded audit receipt |
+| Where does the context budget go? | `openharness context` | Layered token receipt |
+| Did the harness change, and where? | `openharness lock` / `plan` | `harness.lock`, attributed drift |
+| Does a change actually help? | `openharness cases` / `verify` / `telemetry` | Case and journal receipts |
+| Which capabilities are missing? | `openharness inventory` / `failures` | Gap and failure receipts |
 
-## Commands
+---
 
-| Command | Purpose |
-| :--- | :--- |
-| `init` | Discover an existing harness and write `harness.json` plus a lock. |
-| `lock` | Record the fingerprint, per-file hashes, tokens, budget, and declaration hashes. |
-| `plan` | Attribute drift (`~` modified, `+` added, `-` removed) between state and lock. |
-| `audit` | Measure components and report missing files, broken links, orphans, duplication, budget. |
-| `context` | Split tokens into resident, loadable, and executable layers with named levers. |
-| `verify` | Validate journal entries against the iteration contract. |
-| `select` | Anonymize candidates and record an evidence-gated choice. |
-| `cases` | Run declared evaluation cases as deterministic predicates. |
-| `telemetry` | Aggregate recorded cost, gain, regression, and evidence coverage. |
-| `inventory` | Report which declared capabilities exist and which are missing. |
-| `failures` | Classify failures and detect a recurring class. |
-| `policy` | Evaluate an ordered allow/ask/deny policy. |
-| `report` | Compose everything into JSON, Markdown, SARIF 2.1.0, or JUnit XML. |
+## Compatibility and Standards
 
-Full reference: **[docs/COMMANDS.md](docs/COMMANDS.md)**. Exit codes: **[docs/EXIT-CODES.md](docs/EXIT-CODES.md)**.
-
-## The lockfile is the point
-
-`harness.lock` is content-addressed, reviewable, and independent of time and machine:
-
-```json
-{
-  "schema": "openharness.lock.v1",
-  "fingerprint": "8cd422…",
-  "components": [
-    {
-      "id": "agents",
-      "kind": "system_prompt",
-      "always_on": true,
-      "tokens": 511,
-      "files": [{ "path": "AGENTS.md", "sha256": "…", "tokens": 511 }]
-    }
-  ],
-  "declarations": {
-    "policy": { "path": "policy.json", "sha256": "…" }
-  }
-}
-```
-
-A pull request that edits one instruction line produces one attributed line:
-
-```text
-~ AGENTS.md (agents) +5 tokens
-drift: 1 change(s) across 1 component(s)
-```
-
-That is the review primitive: harness changes become diffable, attributable, and gateable, the way infrastructure changes are.
-
-## What this is not
-
-- **Not runtime governance.** Microsoft's Agent Control Specification, gateways, and policy vendors own interception and enforcement. OpenHarness evaluates a portable policy and emits a verdict; it states where host enforcement is unproven.
-- **Not an evaluation harness.** Harbor and Terminal-Bench own task-level agent evaluation. OpenHarness runs *your declared* cases and records whether your expectations held.
-- **Not a benchmark.** It measures the harness, not the model, so its numbers do not move when a model version ships.
-- **Not a prompt marketplace.** It versions what you already have.
-
-Where an existing standard owns a concern, the project emits or ingests rather than competing. The boundary is documented in **[docs/CONCEPTS.md](docs/CONCEPTS.md)**.
-
-## Standards
-
-The protocol is specified as a modular RFC series with normative JSON schemas: **[docs/standards/README.md](docs/standards/README.md)**. RFC-0009 defines the harness surface and audit; RFC-0010 through RFC-0017 define contrastive iteration, telemetry, cases, inventory, failure taxonomy, portable policy, the lockfile, and the context budget.
-
-The repository applies the protocol to itself: `harness.json`, `requirements.json`, `cases.json`, `policy.json`, and `harness.lock` are committed, and CI runs the audit, context budget, inventory, cases, lock check, and drift check on every platform.
-
-## Compatibility and honesty
-
-OpenHarness supports Python 3.10 and later on Linux, macOS, and Windows. The CLI is tested on all three; host integrations are documented separately from observed runtime evidence in **[docs/COMPATIBILITY.md](docs/COMPATIBILITY.md)**. Instructions can guide an agent; they cannot create runtime capabilities a host does not offer, and the documentation never claims otherwise.
-
-## Contributing, security, governance
-
-- **[CONTRIBUTING.md](CONTRIBUTING.md)** — how to propose and verify a change.
-- **[SECURITY.md](SECURITY.md)** — private reporting and the threat model.
-- **[GOVERNANCE.md](GOVERNANCE.md)** — decision rules, compatibility, and releases.
-- **[ROADMAP.md](ROADMAP.md)** — context budget now; rendering and transfer evidence next.
-- **[CHANGELOG.md](CHANGELOG.md)** — what changed in 0.2.0.
+- **Python 3.10+**: Zero external dependencies; uses Python standard library exclusively.
+- **Platforms**: Linux, macOS, and Windows.
+- **Normative RFC Series**: Defined under [docs/standards/](docs/standards/README.md) with strict JSON Schemas in [docs/standards/schemas/](docs/standards/schemas/).
+- **Guides**:
+  - [Installation Guide](docs/INSTALLATION.md)
+  - [Quickstart Guide](docs/QUICKSTART.md)
+  - [Commands Reference](docs/COMMANDS.md)
+  - [Exit Codes](docs/EXIT-CODES.md)
+  - [Validation Protocol](docs/VALIDATION.md)
 
 ## License
 
-Code is MIT. The protocol specification is intended to move to CC-BY-4.0 at the 1.0 freeze; the licensing decision is recorded in [GOVERNANCE.md](GOVERNANCE.md).
+Code is MIT. Protocol specifications CC-BY-4.0.

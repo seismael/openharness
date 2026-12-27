@@ -26,6 +26,7 @@ next step" the policy forbids.
 ## Tie-breaks
 
 - Expected value: the move with the larger credible upside (or larger risk removed).
+- Core-value & user-story anchoring: prioritize moves that unblock the project's primary value-generating core or complete an end-to-end user workflow over peripheral polish.
 - Cost: prefer the cheaper move when expected values are close.
 - Irreversibility: prefer a reversible move when still uncertain; snapshot before any
   long-running evaluation.
@@ -55,18 +56,12 @@ next step" the policy forbids.
   3. Formulate 2–3 novel structural mechanisms or filter relaxations from the diagnostic data.
   4. Replenish `plans/next_moves.json` and immediately dispatch the #1 ranked move.
 - **Dynamic Skill Activation & Subagent Delegation Ladder.** Never proceed with generic heuristics when
-  registered domain skills exist. Prior to dispatching work on an engineering front, the engine MUST
-  inspect host capabilities (`.agents/skills/`, `.opencode/skills/`, or host tools) and activate the corresponding
-  skill via host tools (e.g. `skill({ id: "<skill>" })`). Exploratory sprawls (> 3 files or > 50 KB logs) MUST
-  be delegated to read-only subagents:
-  | Canonical Engineering Front | Target Objective / Operation | Matched Domain Skill Archetype | Assigned Subagent Persona |
-  | :--- | :--- | :--- | :--- |
-  | **`diagnose`** | Bottleneck profiling, latency decomposition, error clustering | `*-diagnosis`, `*-profiling`, `*-metrics` | `diagnostician` |
-  | **`audit`** | Interface compliance, safety boundary checks, linting | `*-audit`, `*-lint`, `*-security` | `verifier` |
-  | **`research`** | Theoretical bounds, literature/spec review, capability mining | `*-research`, `*-spec`, `*-oracle` | `synthesizer` |
-  | **`improve`** | Algorithmic refactoring, caching, data structure optimization | `*-optimization`, `*-refactor`, `*-tuning` | `architect` |
-  | **`harden`** | Regression defense, determinism checks, edge-case testing | `*-validation`, `*-fuzzing`, `*-testing` | `verifier` |
-  | **`pipeline`** | Build system, CI matrix, receipt aggregation | `*-pipeline`, `*-ci`, `*-build` | `synthesizer` |
+  registered core or domain skills exist. Before dispatching any front (`orient`, `discover`, `audit`, `diagnose`,
+  `research`, `debug`, `improve`, `harden`, `performance`, `pipeline`, `knowledge`, `plan`), inspect
+  `discovered_skills`, `discovered_mcps`, `orchestration`, and `model_routing` in `.agents/loop/env.json` and
+  activate the matching skill. Fan out $\ge 2$ independent read-only specialists (`researcher`/`verifier` on
+  `flash`, `diagnostician`/`architect` on `pro`, `synthesizer` on `flash_lite`) concurrently in the same turn
+  per [agent ecosystem](agent-ecosystem.md) and [front taxonomy](front-taxonomy.md).
 - **Simulation Freedom Invariant.** Documentation notes mentioning "operator-gated", "operator decision",
   or "manual approval" apply *strictly* to live production deployment. In headless research/evaluation
   mode (`eval`), the loop is **100% authorized and required** to prototype, simulate, and falsify any

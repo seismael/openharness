@@ -15,6 +15,12 @@ target: "<one-sentence target description the loop is working on / optimizing>"
 metric: "<the objective scalar/vector and how to read it>"
 predicate: "<the success predicate, if any>"        # optional; enables loop-completion
 modes: [eval]                                     # allowed run modes; never a forbidden one
+domain:                                           # populated in orient/discover to ground reasoning in domain specifics
+  classification: "<domain>"
+  aspects: ["<aspect-a>"]
+  standards_and_protocols: ["<RFCs, specs, schemas>"]
+  canonical_invariants: ["<domain correctness laws>"]
+  evaluation_methodology: "<how experts benchmark/falsify in this domain>"
 paths:
   loop: .agents/loop                           # runtime state, plans, and scratch
   agents: .agents                              # native skills and on-demand subagent personas
@@ -28,7 +34,7 @@ fronts:                                           # coverage surface (see front-
     sub_axes: [a, b, ...]
   improve:
     required: true
-    sub_axes: [entry, exit, risk, cost, ...]
+    sub_axes: [algorithm, caching, concurrency, serialization, ...]
 pipeline:                                         # see pipeline-contract
   - {id: evaluate, kind: evaluate, command: "<cli>", artifact: "<path>"}
 gates:                                            # see below
@@ -44,6 +50,9 @@ completion:
 
 - **`target` / `metric` / `predicate`** — the loop optimizes `metric` toward `target`; if `predicate` is present
   the host may declare `completed` when it is met *and* coverage is complete.
+- **`domain`** — optional structured grounding populated during `orient`/`discover` (`classification`, `aspects`,
+  `standards_and_protocols`, `canonical_invariants`, `evaluation_methodology`). Keeps the engine generic while
+  ensuring every hypothesis respects the project's real protocols, standards, and practitioner rigor.
 - **`paths`** — canonical paths for loop operation:
   - `loop`: runtime state under `.agents/loop/` (`loop.json`, plans, scratch, journal).
   - `agents`: standard `.agents` directory holding installed skills and on-demand specialized personas (`subagents/`).
@@ -72,66 +81,9 @@ completion:
 
 ---
 
-## Multi-Ecosystem Examples (True Domain Agnosticism)
+## Multi-Ecosystem Examples (Domain Agnosticism)
 
-### 1. Rust Systems Service (`Cargo.toml`)
-```yaml
-schema: loop.profile.v1
-project: "hyper-cache"
-target: "Reduce P99 cache lookup latency under 100 microseconds"
-metric: "cargo bench latency in us"
-predicate: "P99 < 100.0 AND throughput > 1_000_000"
-modes: [dev]
-paths:
-  loop: ".agents/loop"
-  agents: ".agents"
-  coverage: ".agents/loop/coverage.json"
-  knowledge: ".agents/knowledge"
-boundaries:
-  - "zero unsafe code without explicit audit"
-  - "no memory leaks"
-fronts:
-  orient: {required: true}
-  diagnose: {required: true, sub_axes: [lock_contention, cache_misses]}
-  improve: {required: true, sub_axes: [data_layout, lock_free_queue, inlining]}
-  harden: {required: true}
-pipeline:
-  - {id: evaluate, kind: evaluate, command: "cargo bench --bench lookup", artifact: "target/criterion/report.json"}
-  - {id: diagnose, kind: diagnose, command: "cargo flamegraph --bench lookup", artifact: "flamegraph.svg"}
-gates:
-  objective: "cargo bench P99 latency strictly decreases"
-  invariants: "cargo test && cargo clippy -- -D warnings"
-completion:
-  rule: "target criteria met OR budget"
-```
-
-### 2. Go Distributed Microservice (`go.mod`)
-```yaml
-schema: loop.profile.v1
-project: "order-router"
-target: "Eliminate memory allocation overhead in message dispatch"
-metric: "allocs/op and B/op in dispatch benchmark"
-predicate: "allocs/op == 0"
-modes: [dev]
-paths:
-  loop: ".agents/loop"
-  agents: ".agents"
-  coverage: ".agents/loop/coverage.json"
-  knowledge: ".agents/knowledge"
-boundaries:
-  - "goroutine leak free"
-  - "race detector clean"
-fronts:
-  orient: {required: true}
-  diagnose: {required: true, sub_axes: [heap_escapes, buffer_realloc]}
-  improve: {required: true, sub_axes: [sync_pool, slice_prealloc, zero_copy]}
-  harden: {required: true}
-pipeline:
-  - {id: evaluate, kind: evaluate, command: "go test -bench=BenchmarkDispatch -benchmem", artifact: "bench.txt"}
-  - {id: diagnose, kind: diagnose, command: "go test -gcflags='-m' ./pkg/dispatch", artifact: "escapes.txt"}
-gates:
-  objective: "allocs/op strictly decreases"
-  invariants: "go test -race ./... && golangci-lint run"
-completion:
-  rule: "target criteria met OR budget"
-```
+| Ecosystem | Target & Metric | Pipeline (`evaluate` / `diagnose`) | Invariant Gate |
+| :--- | :--- | :--- | :--- |
+| **Rust (`Cargo.toml`)** | P99 lookup `< 100us` (`cargo bench`) | `cargo bench --bench lookup` / `cargo flamegraph` | `cargo test && cargo clippy -- -D warnings` |
+| **Go (`go.mod`)** | Zero dispatch allocs (`allocs/op == 0`) | `go test -bench=BenchmarkDispatch -benchmem` / `-gcflags='-m'` | `go test -race ./... && golangci-lint run` |

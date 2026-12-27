@@ -24,7 +24,7 @@ abandoned direction is visible instead of silently dropped.
       "status": "IN_PROGRESS",
       "sub_axes": {
         "flow_event_ordering": {"status": "VERIFIED-SOUND", "evidence": "<artifact/command>"},
-        "cost_fee_path": {"status": "DEFECT-FOUND", "evidence": "<issue id + repro>"}
+        "error_recovery_path": {"status": "DEFECT-FOUND", "evidence": "<issue id + repro>"}
       }
     }
   }
@@ -55,7 +55,7 @@ project's own soundness sweep: the sweep is simply the `debug` front's sub-axes.
 
 ## Why it matters
 
-- Prevents "cost dominance / no edge" conclusions drawn while the machinery is
+- Prevents premature "diminishing returns / hardware ceiling" conclusions drawn while the machinery is
   unexamined.
 - Makes the exploration surface auditable across sessions and agents.
 - Lets a new session resume exactly where coverage stopped.

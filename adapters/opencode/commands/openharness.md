@@ -40,8 +40,8 @@ Exit codes are uniform: `0` clean, `1` contract violation, drift, or failed pred
    `scripts`, `plugins` — and set `always_on: true` only for text loaded on every turn.
    Show the draft before relying on it.
 2. **Audit.** Run `openharness audit --manifest harness.json`.
-   Exit `0` means no error-severity finding, `1` means at least one, `2` means the manifest
-   is invalid. Report the receipt totals and each finding with its code. Never weaken the
+   Code `0` signals zero errors, `1` signals error-severity findings, and `2` signals an
+   invalid manifest. Report the receipt totals and each finding with its code. Never weaken the
    audit, remove a component, or raise a budget to make a finding disappear.
 3. **Propose at most one change** when asked to improve the surface. Declare its scope:
    `invariant` (must hold for every task, needs a probe on at least two different cases) or

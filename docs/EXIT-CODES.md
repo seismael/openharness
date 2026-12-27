@@ -17,6 +17,7 @@ Every command uses the same four codes. Scripts and CI can branch on them withou
 | `lock` | Wrote the lock / state matches | `--check` found drift | Unreadable manifest or lock | — |
 | `plan` | No drift (or informational mode) | `--check` found drift | Unreadable manifest or lock | — |
 | `audit` | No error findings | Error findings (missing/empty/orphan/budget) | Invalid manifest | — |
+| `context` | Within budget (or informational mode) | `--check` exceeded always-on or total token budget | Invalid manifest | — |
 | `verify` | No error findings | Error findings (fields, scope, evidence, stale fingerprint) | Unreadable journal | — |
 | `select` | Recorded or displayed | A candidate lacks a probe receipt and `--allow-unprobed` was not passed | No candidates, unknown id, missing reason | — |
 | `cases` | Every case passed | At least one case failed, timed out, or errored | Invalid case declaration | — |

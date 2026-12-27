@@ -9,7 +9,6 @@
     "project",
     "target",
     "metric",
-    "predicate",
     "pipeline",
     "gates"
   ],
@@ -31,8 +30,20 @@
       "description": "Address of the evaluation receipt and scalar JSON pointer (e.g. 'results.json:summary.p99_latency_ms')."
     },
     "predicate": {
-      "type": "string",
+      "type": ["string", "null"],
       "description": "Boolean termination expression evaluated against extracted metric values."
+    },
+    "domain": {
+      "type": "object",
+      "description": "Discovered domain, engineering aspects, and governing standards/protocols used to ground loop reasoning in domain specifics.",
+      "properties": {
+        "classification": { "type": "string" },
+        "aspects": { "type": "array", "items": { "type": "string" } },
+        "standards_and_protocols": { "type": "array", "items": { "type": "string" } },
+        "canonical_invariants": { "type": "array", "items": { "type": "string" } },
+        "evaluation_methodology": { "type": "string" }
+      },
+      "additionalProperties": true
     },
     "paths": {
       "type": "object",
@@ -44,6 +55,12 @@
         "agents": {
           "type": "string",
           "default": ".agents"
+        },
+        "coverage": {
+          "type": "string"
+        },
+        "knowledge": {
+          "type": "string"
         }
       },
       "additionalProperties": false

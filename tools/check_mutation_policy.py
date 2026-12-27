@@ -26,7 +26,7 @@ CORE = Path("adapters/opencode/plugins/mutation-guard-core.mjs")
 BANNED = re.compile(r"never read the same file twice", re.IGNORECASE)
 SCAN_SUFFIXES = {".md", ".py", ".ts", ".mjs", ".json", ".yaml", ".yml"}
 SCAN_ROOTS = ("skills", "docs", "adapters", "harness")
-SCAN_FILES = ("AGENTS.md", "README.md", "CONTRIBUTING.md")
+SCAN_FILES = ("AGENTS.md", "CLAUDE.md", "GEMINI.md", "README.md", "CONTRIBUTING.md")
 
 
 def _text(root: Path, relative: Path) -> str:

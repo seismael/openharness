@@ -1,13 +1,18 @@
+# ruff: noqa: E402
 """Release metadata must agree with the shipped version and install surface."""
 
 from __future__ import annotations
 
+import sys
 import unittest
 from pathlib import Path
 
-import check_version
-
 ROOT = Path(__file__).resolve().parent.parent
+TOOLS = ROOT / "tools"
+if str(TOOLS) not in sys.path:
+    sys.path.insert(0, str(TOOLS))
+
+import check_version
 
 
 class ReleaseMetadataTests(unittest.TestCase):

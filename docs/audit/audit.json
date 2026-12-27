@@ -1,0 +1,1000 @@
+{
+  "version": 2,
+  "repository": "https://github.com/seismael/openharness",
+  "baseline_commit": "0b48abe320d05a7e77483456913fe0f5462e246c",
+  "focus": "End-to-end audit across product idea, beneficial usage, skill-first native agent/subagent orchestration UX, CLI/skill boundaries, normative schemas, deterministic implementation, and 100% domain/host-agnostic purity.",
+  "coverage": [
+    {
+      "id": "C-001",
+      "domain": "Product value, skill-first native UX, and documentation",
+      "status": "reviewed",
+      "basis": "Reviewed README.md, AGENTS.md, ROADMAP.md, docs/{INSTALLATION,QUICKSTART,COMMANDS,EXIT-CODES,SCHEMAS,CONCEPTS,COMPATIBILITY,VALIDATION}.md, and all 5 skill entrypoints.",
+      "evidence": [
+        {
+          "kind": "source",
+          "reference": "README.md:1-90",
+          "summary": "Inverts product identity by leading with an external CLI (pipx install openharness) instead of the 5 native skills and subagent orchestration (see F-008)."
+        },
+        {
+          "kind": "source",
+          "reference": "docs/INSTALLATION.md:36,99",
+          "summary": "Puts CLI before skills and contains stale claim that audit only accepts a GitHub URL (see F-008)."
+        }
+      ],
+      "notes": "Identified fundamental inversion between external CLI framing and native Skill-First agent/subagent orchestration; captured as P0 finding F-008."
+    },
+    {
+      "id": "C-002",
+      "domain": "Architecture, modularity, and dependency boundaries",
+      "status": "reviewed",
+      "basis": "Reviewed pyproject.toml, skills/loop/scripts/openharness/{cli,manifest,drift,jsonio,schemas,journal,paths,digest,errors,receipts}.py, compatibility shims, and skill references.",
+      "evidence": [
+        {
+          "kind": "source",
+          "reference": "skills/loop/references/openharness.md:30,44-45,78",
+          "summary": "Invokes bare 'openharness' binary instead of bundled 'scripts/openharness_cli.py', breaking skill-only native installations (see F-008)."
+        },
+        {
+          "kind": "source",
+          "reference": "skills/loop/scripts/openharness/cli.py:1-120",
+          "summary": "Registers 13 deterministic subcommands with shared receipt and exit-code contracts."
+        }
+      ],
+      "notes": "Core deterministic package is stdlib-only; F-008 ensures skills invoke it as a bundled internal script rather than requiring an external CLI."
+    },
+    {
+      "id": "C-003",
+      "domain": "Correctness, edge cases, and state transitions",
+      "status": "reviewed",
+      "basis": "Reviewed all 13 CLI subcommands in skills/loop/scripts/openharness/commands/ and skill helper scripts across loop, characterize, enhance, audit, and knowledge.",
+      "evidence": [
+        {
+          "kind": "source",
+          "reference": "skills/loop/scripts/openharness/commands/report.py:286-291",
+          "summary": "Omits policy override when calling build_lock(), unlike lock.py and plan.py (see F-004)."
+        },
+        {
+          "kind": "source",
+          "reference": "skills/loop/scripts/openharness/drift.py:79-85",
+          "summary": "Fallback root resolution uses cwd instead of manifest parent when stats is None (see F-007)."
+        }
+      ],
+      "notes": "Identified CLI override omission in report.py (F-004) and fallback path resolution quirk in drift.py (F-007)."
+    },
+    {
+      "id": "C-004",
+      "domain": "Reliability, failure handling, and recovery",
+      "status": "reviewed",
+      "basis": "Reviewed change_bundle.py backup/rollback, validate_loop.py, validate_knowledge.py, init_loop.py, and tools/e2e_check.py.",
+      "evidence": [
+        {
+          "kind": "source",
+          "reference": "skills/characterize/scripts/change_bundle.py:1-220",
+          "summary": "Implements SHA-256 pre-apply verification, backup snapshots, and atomic rollback."
+        },
+        {
+          "kind": "source",
+          "reference": "tools/e2e_check.py:28,622-629",
+          "summary": "Creates temporary directory at import time and never removes it on exit (see F-006)."
+        }
+      ],
+      "notes": "change_bundle.py recovery is solid; e2e_check.py leaks temp workspaces (F-006)."
+    },
+    {
+      "id": "C-005",
+      "domain": "Security, trust boundaries, and secrets",
+      "status": "reviewed",
+      "basis": "Reviewed path traversal checks in manifest.py, validate_audit.py, mcp_server.py, mutation-guard-core.mjs, and secret scanning patterns.",
+      "evidence": [
+        {
+          "kind": "source",
+          "reference": "skills/loop/scripts/openharness/manifest.py:80-112",
+          "summary": "Rejects symlinks, absolute paths, and '..' traversal outside the workspace root."
+        },
+        {
+          "kind": "source",
+          "reference": "tools/mcp_server.py:25-39",
+          "summary": "Enforces _safe_resolve within workspace root and 64 KiB request ceiling."
+        }
+      ],
+      "notes": "Path containment, symlink rejection, and payload limits are consistently enforced across CLI, MCP server, and audit validator."
+    },
+    {
+      "id": "C-006",
+      "domain": "Performance, scalability, and resource usage",
+      "status": "reviewed",
+      "basis": "Reviewed receipt byte capping in jsonio.py, audit_manifest token/duplication scanning in manifest.py, and context budget limits in harness.json.",
+      "evidence": [
+        {
+          "kind": "source",
+          "reference": "skills/loop/scripts/openharness/jsonio.py:1-65",
+          "summary": "Enforces 2500-byte UTF-8 ceiling on all CLI JSON outputs."
+        },
+        {
+          "kind": "observation",
+          "reference": "openharness audit --manifest harness.json",
+          "summary": "Executes in <1s for 108 files (762 always-on tokens, 139,907 total tokens)."
+        }
+      ],
+      "notes": "Receipt capping and token budgets are fast and deterministic."
+    },
+    {
+      "id": "C-007",
+      "domain": "Data integrity, schemas, and compatibility",
+      "status": "reviewed",
+      "basis": "Compared all 10 JSON schemas in docs/standards/schemas/*.schema.json against openharness/schemas.py, templates, init_loop.py, validate_loop.py, validate_knowledge.py, and mcp_server.py.",
+      "evidence": [
+        {
+          "kind": "source",
+          "reference": "docs/standards/schemas/loop.schema.json:7-37",
+          "summary": "Requires schema=loop.v1, iteration, champion, and lowercase statuses, contradicting init_loop.py and loop.template.json (see F-002)."
+        },
+        {
+          "kind": "source",
+          "reference": "docs/standards/schemas/coverage.schema.json:7-28",
+          "summary": "Requires schema=coverage.v1 and lowercase statuses, contradicting coverage.template.json and validate_knowledge.py (see F-002)."
+        }
+      ],
+      "notes": "Critical schema vs. implementation divergence documented in F-002 and F-003."
+    },
+    {
+      "id": "C-008",
+      "domain": "Testing, verification, and release gates",
+      "status": "reviewed",
+      "basis": "Executed unittest across all 5 test lanes, openharness cases/verify/policy/lock/plan/audit, check_release.py, check_version.py, and check_mutation_policy.py.",
+      "evidence": [
+        {
+          "kind": "test",
+          "reference": "cases.json:53-59",
+          "summary": "Case 'hardening' runs python -B -m unittest tests.test_production_hardening -q and fails with ModuleNotFoundError outside pytest (see F-001)."
+        },
+        {
+          "kind": "test",
+          "reference": "tests/test_ohp_conformance.py:387",
+          "summary": "Checks RFC-0001..0017, missing RFC-0018 (see F-007)."
+        }
+      ],
+      "notes": "Self-certification failure outside pytest is captured as P0 finding F-001."
+    },
+    {
+      "id": "C-009",
+      "domain": "Operations, CI/CD, and packaging",
+      "status": "reviewed",
+      "basis": "Reviewed .github/workflows/{ci,release}.yml, action.yml, .claude-plugin/plugin.json, marketplace.json, tools/install_skill.py, tools/install_harness.py, and tools/check_release.py.",
+      "evidence": [
+        {
+          "kind": "source",
+          "reference": "tools/install_skill.py:60-70",
+          "summary": "Requires installing one skill at a time to a manual --to path rather than supporting --all and --host (see F-008)."
+        },
+        {
+          "kind": "test",
+          "reference": "tools/check_release.py:1-260",
+          "summary": "Passed all release hygiene checks across 5 skill bundles."
+        }
+      ],
+      "notes": "CI and release packaging are comprehensive; F-008 upgrades install_skill.py and install_harness.py for one-command multi-host native installation."
+    },
+    {
+      "id": "C-010",
+      "domain": "Domain-agnostic, polyglot, and host-agnostic purity",
+      "status": "reviewed",
+      "basis": "Reviewed tests/test_generic_purity.py, skills/loop/SKILL.md, skills/loop/references/*, docs/standards/*, docs/architecture/*, skills/loop/scripts/init_loop.py, tools/mcp_server.py, and tools/install_harness.py.",
+      "evidence": [
+        {
+          "kind": "source",
+          "reference": "skills/loop/SKILL.md:9,43,77",
+          "summary": "Contains trading vocabulary leaks ('net profit across all symbols', 'maximise profit', 'trade ticks') missed by test_generic_purity.py (see F-005)."
+        },
+        {
+          "kind": "source",
+          "reference": "skills/loop/scripts/init_loop.py:74-83,195-256",
+          "summary": "Hardcodes pytest, emits Windows backslashes in env.json, and unconditionally scaffolds .opencode/agent/*.md (see F-005)."
+        }
+      ],
+      "notes": "All 10 trading vocabulary leaks across skills/ and docs/ plus polyglot/host leaks in init_loop.py, mcp_server.py, and install_harness.py are captured in P0 finding F-005."
+    }
+  ],
+  "findings": [
+    {
+      "id": "F-001",
+      "title": "Self-certification gate openharness cases (hardening case) and unittest discovery fail with ModuleNotFoundError outside pytest",
+      "kind": "defect",
+      "severity": "high",
+      "priority": "P0",
+      "confidence": "confirmed",
+      "status": "accepted",
+      "plan_status": "done",
+      "path": "findings/F-001.md",
+      "depends_on": [],
+      "evidence": [
+        {
+          "kind": "source",
+          "reference": "cases.json:53-59",
+          "summary": "Defines 'hardening' case as 'python -B -m unittest tests.test_production_hardening -q' with expect_exit 0."
+        },
+        {
+          "kind": "source",
+          "reference": "tests/test_production_hardening.py:19-20",
+          "summary": "Imports init_loop and mcp_server without adding skills/loop/scripts or tools to sys.path."
+        },
+        {
+          "kind": "test",
+          "reference": "openharness cases --cases cases.json --only hardening --workdir .",
+          "summary": "Exits 1 with ModuleNotFoundError: No module named 'mcp_server' (and 4 errors in python -B -m unittest discover -s tests)."
+        }
+      ],
+      "decision": {
+        "by": "user",
+        "summary": "Accepted recommended Option A: add deterministic sys.path bootstrap to the 4 test modules in tests/ so stdlib unittest and openharness cases pass without external PYTHONPATH.",
+        "reference": "User response in audit decision prompt delegating all recommended options for full planning in this session and implementation in the next session."
+      },
+      "completion": {
+        "reference": "tests/test_production_hardening.py, tests/test_mcp_server.py, tests/test_release_metadata.py, tests/test_tools_units.py",
+        "summary": "Added sys.path bootstrapping in all four test modules to ensure import resolution outside pytest.",
+        "checks": [
+          {
+            "reference": "openharness cases --cases cases.json --only hardening --workdir .",
+            "summary": "Cases hardening target executes and passes cleanly",
+            "result": "passed"
+          },
+          {
+            "reference": "python -B -m unittest discover -s tests -p \"test_*.py\" -q",
+            "summary": "All 199 unit tests discover and pass in stdlib unittest runner",
+            "result": "passed"
+          }
+        ]
+      }
+    },
+    {
+      "id": "F-002",
+      "title": "Normative OHP JSON Schemas (loop, coverage, profile) contradict init_loop.py, starter templates, validators, and mcp_server.py",
+      "kind": "defect",
+      "severity": "high",
+      "priority": "P0",
+      "confidence": "confirmed",
+      "status": "accepted",
+      "plan_status": "done",
+      "completion": {
+        "reference": "docs/standards/schemas/{loop,coverage,profile}.schema.json, skills/loop/scripts/{init_loop.py,validate_loop.py}, skills/knowledge/scripts/validate_knowledge.py, tools/mcp_server.py",
+        "summary": "Unified loop, coverage, and profile schemas with runtime templates and validators while supporting backward compatibility aliases.",
+        "checks": [
+          {
+            "reference": "python -B -m unittest tests.test_ohp_conformance tests.test_mcp_server -q",
+            "summary": "OHP conformance tests and MCP server status tests pass with normative JSON schema validations",
+            "result": "passed"
+          },
+          {
+            "reference": "python -B -m unittest discover -s skills/knowledge/scripts -p \"test_*.py\" -q",
+            "summary": "Knowledge validation test suite passes cleanly",
+            "result": "passed"
+          }
+        ]
+      },
+      "path": "findings/F-002.md",
+      "depends_on": [],
+      "evidence": [
+        {
+          "kind": "source",
+          "reference": "docs/standards/schemas/loop.schema.json:7-37",
+          "summary": "Requires schema='loop.v1', status in ['in_progress','completed','blocked'], iteration, and champion."
+        },
+        {
+          "kind": "source",
+          "reference": "skills/loop/scripts/init_loop.py:88-106",
+          "summary": "Writes status='ACTIVE', step=0, and incumbent without schema='loop.v1', while mcp_server.py:47-48 reads iteration and champion."
+        },
+        {
+          "kind": "source",
+          "reference": "docs/standards/schemas/coverage.schema.json:7-28",
+          "summary": "Requires schema='coverage.v1' and lowercase statuses, whereas coverage.template.json and validate_knowledge.py:28 require 'loop.coverage.v1' and 'UNEXPLORED'."
+        }
+      ],
+      "decision": {
+        "by": "user",
+        "summary": "Accepted recommended unification across loop.schema.json, coverage.schema.json, profile.schema.json, rfc-0001-openharness-protocol.md, loop.template.json, init_loop.py, validate_loop.py, validate_knowledge.py, and mcp_server.py.",
+        "reference": "User response in audit decision prompt delegating all recommended options for full planning in this session and implementation in the next session."
+      }
+    },
+    {
+      "id": "F-003",
+      "title": "init_loop.py knowledge bootstrap fails validate_knowledge.py with dead links, and skills/knowledge/assets/templates/ referenced by 4 skills is missing",
+      "kind": "defect",
+      "severity": "high",
+      "priority": "P1",
+      "confidence": "confirmed",
+      "status": "accepted",
+      "plan_status": "done",
+      "completion": {
+        "reference": "skills/knowledge/assets/templates/{index,architecture,data_topology,invariants,capabilities,decisions,known_defects}.md, skills/loop/scripts/init_loop.py, harness.json",
+        "summary": "Created the 7 canonical wiki leaf templates in skills/knowledge/assets/templates/ and updated init_loop.py to materialize a complete, valid knowledge base with zero dead links or orphan leaves.",
+        "checks": [
+          {
+            "reference": "python -B skills/knowledge/scripts/validate_knowledge.py skills/knowledge/assets/templates",
+            "summary": "Knowledge validation on asset templates passes with zero errors",
+            "result": "passed"
+          },
+          {
+            "reference": "python -B -m unittest tests.test_ohp_conformance -q",
+            "summary": "OHP conformance tests verify initialized project knowledge bases pass validate_knowledge_base",
+            "result": "passed"
+          }
+        ]
+      },
+      "path": "findings/F-003.md",
+      "depends_on": [
+        "F-002"
+      ],
+      "evidence": [
+        {
+          "kind": "source",
+          "reference": "skills/loop/scripts/init_loop.py:170-193",
+          "summary": "Writes .agents/knowledge/index.md linking to capabilities.md, baselines.md, and decisions/log.md without creating those files."
+        },
+        {
+          "kind": "source",
+          "reference": "skills/knowledge/SKILL.md:27-38,70",
+          "summary": "Mandates copying 7 core leaf templates from skills/knowledge/assets/templates/, which does not exist in the repository."
+        }
+      ],
+      "decision": {
+        "by": "user",
+        "summary": "Accepted recommended remediation: ship the 7 canonical wiki leaf templates in skills/knowledge/assets/templates/ and wire init_loop.py to bootstrap a validate_knowledge.py-clean knowledge directory.",
+        "reference": "User response in audit decision prompt delegating all recommended options for full planning in this session and implementation in the next session."
+      }
+    },
+    {
+      "id": "F-004",
+      "title": "openharness report ignores --policy when computing lockfile drift (build_lock overrides), causing false drift on custom policy paths",
+      "kind": "defect",
+      "severity": "medium",
+      "priority": "P1",
+      "confidence": "confirmed",
+      "status": "accepted",
+      "plan_status": "done",
+      "completion": {
+        "reference": "skills/loop/scripts/openharness/commands/report.py, tests/test_cli_contract.py",
+        "summary": "Passed policy: args.policy in report.py build_lock() overrides and added regression test verifying custom policy overrides match in report lock check.",
+        "checks": [
+          {
+            "reference": "python -B -m unittest tests.test_cli_contract tests.test_golden_commands -q",
+            "summary": "CLI contract and golden command tests pass cleanly with policy override",
+            "result": "passed"
+          }
+        ]
+      },
+      "path": "findings/F-004.md",
+      "depends_on": [],
+      "evidence": [
+        {
+          "kind": "source",
+          "reference": "skills/loop/scripts/openharness/commands/report.py:286-291",
+          "summary": "Passes {'requirements': args.requirements, 'cases': args.cases} to build_lock(), omitting 'policy': args.policy."
+        },
+        {
+          "kind": "source",
+          "reference": "skills/loop/scripts/openharness/commands/lock.py:73-77",
+          "summary": "Passes {'policy': args.policy, 'cases': args.cases, 'requirements': args.requirements} to build_lock()."
+        }
+      ],
+      "decision": {
+        "by": "user",
+        "summary": "Accepted recommended fix: pass 'policy': args.policy in report.py's build_lock() overrides and add a CLI contract regression test.",
+        "reference": "User response in audit decision prompt delegating all recommended options for full planning in this session and implementation in the next session."
+      }
+    },
+    {
+      "id": "F-005",
+      "title": "Polyglot, OS-path, host-agnostic, and domain-vocabulary leaks in init_loop.py, tools/, skills/loop/, and docs/",
+      "kind": "alignment",
+      "severity": "high",
+      "priority": "P0",
+      "confidence": "confirmed",
+      "status": "accepted",
+      "plan_status": "done",
+      "completion": {
+        "reference": "skills/loop/scripts/init_loop.py, tools/{mcp_server.py,check_version.py,install_harness.py}, tests/test_generic_purity.py, skills/loop/SKILL.md, docs/",
+        "summary": "Normalized env.json paths to POSIX slashes, added template-driven test_cmd, added host selection, aligned MCP server info and version check, updated install_harness marker upgrade, purged all 10 trading vocabulary leaks, and locked forbidden patterns in test_generic_purity.",
+        "checks": [
+          {
+            "reference": "python -B -m unittest tests.test_generic_purity tests.test_ohp_conformance tests.test_mcp_server -q",
+            "summary": "Purity, conformance, and MCP unit test suites pass cleanly",
+            "result": "passed"
+          },
+          {
+            "reference": "python -B tools/check_version.py",
+            "summary": "Release version 0.2.0 is validated across all declared surfaces including tools/mcp_server.py",
+            "result": "passed"
+          },
+          {
+            "reference": "python -B tools/check_mutation_policy.py",
+            "summary": "Mutation exactness policy conforms across tools and skills",
+            "result": "passed"
+          }
+        ]
+      },
+      "path": "findings/F-005.md",
+      "depends_on": [
+        "F-002"
+      ],
+      "evidence": [
+        {
+          "kind": "source",
+          "reference": "skills/loop/scripts/init_loop.py:74-83,195-256",
+          "summary": "Hardcodes 'test_cmd': 'pytest' across all templates, serializes OS-dependent path separators in env.json, and unconditionally creates .opencode/agent/*.md."
+        },
+        {
+          "kind": "source",
+          "reference": "skills/loop/SKILL.md:9,43,77",
+          "summary": "Contains quantitative trading instance vocabulary ('improve net profit across all symbols', 'maximise profit', 'trade ticks'), alongside 7 additional leaks in skills/loop/references/ and docs/."
+        },
+        {
+          "kind": "source",
+          "reference": "tools/mcp_server.py:169,213",
+          "summary": "Reports legacy serverInfo 'agentic-loop-mcp' version '1.0.0' and checks AGENTIC_LOOP_ROOT/OPENLOOP_ROOT instead of OPENHARNESS_ROOT; tools/install_harness.py:23 uses 'managed by agentic-tools'."
+        }
+      ],
+      "decision": {
+        "by": "user",
+        "summary": "Accepted recommended alignment: make init_loop.py template-aware, POSIX-normalized, and host-configurable (--host); update mcp_server.py and install_harness.py; purge all 10 trading vocabulary leaks across skills/ and docs/; and add the banned patterns to tests/test_generic_purity.py.",
+        "reference": "User responses in audit session demanding 100% generic, domain-agnostic, and host-native behavior across all layers."
+      }
+    },
+    {
+      "id": "F-006",
+      "title": "tools/e2e_check.py creates an uncleaned temporary directory at module import time",
+      "kind": "defect",
+      "severity": "medium",
+      "priority": "P2",
+      "confidence": "confirmed",
+      "status": "accepted",
+      "plan_status": "done",
+      "completion": {
+        "reference": "tools/e2e_check.py, tests/test_tools_units.py",
+        "summary": "Encapsulated e2e_check execution inside main() and run_phases() with zero top-level import side effects, and added automatic rmtree tempdir cleanup in finally block.",
+        "checks": [
+          {
+            "reference": "python -B -m unittest tests.test_tools_units -q",
+            "summary": "Tools unit tests verify no tempdir creation on e2e_check import",
+            "result": "passed"
+          },
+          {
+            "reference": "python -B -c \"import sys; sys.path.insert(0, 'tools'); import e2e_check\"",
+            "summary": "Direct module import completes cleanly with zero side effects",
+            "result": "passed"
+          }
+        ]
+      },
+      "path": "findings/F-006.md",
+      "depends_on": [],
+      "evidence": [
+        {
+          "kind": "source",
+          "reference": "tools/e2e_check.py:28,622-629",
+          "summary": "Calls tempfile.mkdtemp(prefix='ohp_e2e_') at top-level import time and exits in finish() without removing WORK."
+        }
+      ],
+      "decision": {
+        "by": "user",
+        "summary": "Accepted recommended fix: guard tools/e2e_check.py execution inside main() under if __name__ == '__main__': and clean up WORK in a finally block unless --keep-work is passed.",
+        "reference": "User response in audit decision prompt delegating all recommended options for full planning in this session and implementation in the next session."
+      }
+    },
+    {
+      "id": "F-008",
+      "title": "Restore Skill-First, Host-Native Agent & Subagent Orchestration Identity Across Entrypoints, Installers, and Skill References",
+      "kind": "alignment",
+      "severity": "high",
+      "priority": "P0",
+      "confidence": "confirmed",
+      "status": "accepted",
+      "plan_status": "done",
+      "completion": {
+        "reference": "README.md, docs/INSTALLATION.md, docs/QUICKSTART.md, skills/loop/references/openharness.md, tools/{install_skill.py,install_harness.py}, tests/test_tools_units.py",
+        "summary": "Restored skill-first native orchestration identity across user-facing documentation, added multi-host one-command installers with --all and --host, and updated skill references to invoke bundled scripts.",
+        "checks": [
+          {
+            "reference": "python -B -m unittest tests.test_tools_units tests.test_release_metadata -q",
+            "summary": "Tools unit tests and release metadata conformance tests pass cleanly",
+            "result": "passed"
+          },
+          {
+            "reference": "python -B tools/check_release.py",
+            "summary": "Release hygiene check passes across all 5 skill bundles",
+            "result": "passed"
+          }
+        ]
+      },
+      "path": "findings/F-008.md",
+      "depends_on": [
+        "F-001",
+        "F-005"
+      ],
+      "evidence": [
+        {
+          "kind": "source",
+          "reference": "README.md:1-90",
+          "summary": "Leads with 'pipx install openharness' and CLI commands as the primary interface, burying the 5 native skills (loop, audit, characterize, enhance, knowledge) and subagent orchestration."
+        },
+        {
+          "kind": "source",
+          "reference": "skills/loop/references/openharness.md:30,44-45,78",
+          "summary": "Instructs agents to run bare 'openharness' CLI commands instead of 'python <loop-skill-dir>/scripts/openharness_cli.py', failing in native skill-only installations."
+        },
+        {
+          "kind": "source",
+          "reference": "tools/install_skill.py:60-70",
+          "summary": "Requires manual per-skill installation (--skill <name> --to <path>) with no --all or --host <agy|opencode|claude|codex|gemini|agents> support."
+        }
+      ],
+      "decision": {
+        "by": "user",
+        "summary": "Accepted recommended architectural realignment: make the 5 native skills and Director-Specialist subagent orchestration the primary entrypoint in README.md, QUICKSTART.md, and INSTALLATION.md; add one-command --all --host native installation to tools/install_skill.py and tools/install_harness.py; and use bundled scripts/openharness_cli.py inside skills/loop/references/openharness.md.",
+        "reference": "User request explicitly identifying that the project's soul is native skills, agents, subagents, and orchestration inside agy, opencode, claude, or codex rather than an external CLI wrapper."
+      }
+    },
+    {
+      "id": "F-007",
+      "title": "drift.py subdirectory root resolution, RFC-0018/CLI contract test completeness, and final harness.lock certification",
+      "kind": "defect",
+      "severity": "medium",
+      "priority": "P2",
+      "confidence": "confirmed",
+      "status": "accepted",
+      "plan_status": "done",
+      "completion": {
+        "reference": "skills/loop/scripts/openharness/drift.py, tests/test_ohp_conformance.py, tests/test_cli_contract.py, tests/test_production_hardening.py, harness.lock",
+        "summary": "Resolved fallback component_records root relative to manifest parent directory in drift.py, expanded RFC conformance tests to all 18 RFCs, added context subcommand to CLI contract tests, and certified harness.lock across all 14 verification gates.",
+        "checks": [
+          {
+            "reference": "python -B -m unittest tests.test_production_hardening tests.test_ohp_conformance tests.test_cli_contract -q",
+            "summary": "Hardening, OHP conformance (RFC 1-18), and full 13-command CLI contract tests pass cleanly",
+            "result": "passed"
+          },
+          {
+            "reference": "python -B skills/loop/scripts/openharness_cli.py lock --check --manifest harness.json",
+            "summary": "harness.lock validates with zero drift against 10 components and 115 files",
+            "result": "passed"
+          },
+          {
+            "reference": "python -B skills/loop/scripts/openharness_cli.py plan --check --manifest harness.json",
+            "summary": "Mutation plan verification reports zero drift",
+            "result": "passed"
+          },
+          {
+            "reference": "python -B skills/loop/scripts/openharness_cli.py report --manifest harness.json --policy policy.json --cases cases.json --requirements requirements.json",
+            "summary": "Comprehensive openharness report receipt executes cleanly with ok: true and changes: 0",
+            "result": "passed"
+          }
+        ]
+      },
+      "path": "findings/F-007.md",
+      "depends_on": [
+        "F-001",
+        "F-002",
+        "F-003",
+        "F-004",
+        "F-005",
+        "F-006",
+        "F-008"
+      ],
+      "evidence": [
+        {
+          "kind": "source",
+          "reference": "skills/loop/scripts/openharness/drift.py:79-85",
+          "summary": "Resolves root = Path(str(receipt['root'])) relative to cwd instead of manifest directory when stats is None."
+        },
+        {
+          "kind": "source",
+          "reference": "tests/test_ohp_conformance.py:387",
+          "summary": "Checks range(1, 18) for RFCs, omitting rfc-0018-mutation-exactness.md; test_cli_contract.py:19-32 omits 'context'."
+        }
+      ],
+      "decision": {
+        "by": "user",
+        "summary": "Accepted recommended fixes: resolve drift.py fallback root relative to manifest directory, expand test_ohp_conformance.py (RFC-0018) and test_cli_contract.py (context), and seal harness.lock across all 14 verification gates after F-001..F-008.",
+        "reference": "User response in audit decision prompt delegating all recommended options for full planning in this session and implementation in the next session."
+      }
+    },
+    {
+      "id": "F-009",
+      "title": "Target-Oriented Multi-Model Subagent Architecture, researcher Persona, and Deterministic Model Tier Routing",
+      "kind": "alignment",
+      "severity": "high",
+      "priority": "P0",
+      "confidence": "confirmed",
+      "status": "accepted",
+      "plan_status": "done",
+      "completion": {
+        "reference": "skills/loop/assets/templates/agents/{architect,diagnostician,verifier,researcher,synthesizer}.yaml, skills/loop/scripts/{init_loop.py,validate_loop.py}, tests/test_ohp_conformance.py",
+        "summary": "Added researcher.yaml template, assigned model_tier (pro, flash, flash_lite) and host model_routing across all 5 specialist subagents and env.json, and enforced subagent model_tier and max_output_bytes <= 2500 in validate_loop.py.",
+        "checks": [
+          {
+            "reference": "python -B -m unittest tests.test_ohp_conformance -q",
+            "summary": "All 5 specialist subagent personas, model_routing, and validate_loop checks pass cleanly",
+            "result": "passed"
+          }
+        ]
+      },
+      "path": "findings/F-009.md",
+      "depends_on": [
+        "F-002",
+        "F-005",
+        "F-008"
+      ],
+      "evidence": [
+        {
+          "kind": "source",
+          "reference": "skills/loop/SKILL.md:83",
+          "summary": "References 5 subagents (diagnostician, architect, verifier, synthesizer, researcher), but researcher.yaml was missing from skills/loop/assets/templates/agents/."
+        },
+        {
+          "kind": "source",
+          "reference": "skills/loop/scripts/init_loop.py:244-297",
+          "summary": "Scaffolded subagent personas without model_tier, model_routing, or max_output_bytes contracts."
+        }
+      ],
+      "decision": {
+        "by": "user",
+        "summary": "Accepted multi-model specialist subagent architecture with researcher persona, cognitive-to-model routing (pro for architect/diagnostician, flash for verifier/researcher, flash_lite for synthesizer), deterministic env.json routing table, and validate_loop.py enforcement.",
+        "reference": "User request to ensure the loop orchestrator utilizes subagents and different models for each agent based on its need and requirement with full efficiency and determinism."
+      }
+    },
+    {
+      "id": "F-010",
+      "title": "Target-Oriented Cross-Skill Orchestration, Dynamic Skill Discovery, and Strict Separation of Concerns Across All 5 Core Skills",
+      "kind": "alignment",
+      "severity": "high",
+      "priority": "P0",
+      "confidence": "confirmed",
+      "status": "accepted",
+      "plan_status": "done",
+      "completion": {
+        "reference": "skills/loop/scripts/init_loop.py, skills/loop/SKILL.md, skills/loop/references/{dispatch-policy.md,self-evolution.md}, docs/standards/rfc-0006-subagent-orchestration-and-skill-activation.md",
+        "summary": "Added deterministic discover_skills() to init_loop.py (populating discovered_skills in env.json), expanded Front-to-Skill & Subagent Dispatch Matrix to all 12 fronts, and codified the 5 Canonical Target Archetypes and 5-Skill Separation-of-Concerns Matrix.",
+        "checks": [
+          {
+            "reference": "python -B -m unittest tests.test_ohp_conformance -q",
+            "summary": "Workspace skill discovery in env.json and RFC conformance pass cleanly",
+            "result": "passed"
+          }
+        ]
+      },
+      "path": "findings/F-010.md",
+      "depends_on": [
+        "F-008",
+        "F-009"
+      ],
+      "evidence": [
+        {
+          "kind": "source",
+          "reference": "skills/loop/scripts/init_loop.py:86-94",
+          "summary": "env.json omitted discovered_skills indexing across workspace skill roots."
+        },
+        {
+          "kind": "source",
+          "reference": "skills/loop/references/dispatch-policy.md:62-69",
+          "summary": "Mapped only 6 of the 12 canonical fronts in the skill and subagent dispatch table."
+        }
+      ],
+      "decision": {
+        "by": "user",
+        "summary": "Accepted deterministic discovered_skills indexing in init_loop.py, full 12-front Skill & Subagent Dispatch Matrix, and the 5 Canonical Target Archetypes + Separation-of-Concerns Matrix.",
+        "reference": "User request to ensure the loop orchestrator is target-oriented, utilizes any kind of skill needed, and maintains professional separation of concerns."
+      }
+    },
+    {
+      "id": "F-011",
+      "title": "Complete Elimination of Residual .loop/ Path Drift, Remaining Domain Jargon, and Host Guide Inconsistencies",
+      "kind": "alignment",
+      "severity": "medium",
+      "priority": "P1",
+      "confidence": "confirmed",
+      "status": "accepted",
+      "plan_status": "done",
+      "completion": {
+        "reference": "skills/loop/SKILL.md, skills/loop/assets/templates/profile.template.yaml, skills/loop/references/{coverage-ledger.md,project-profile.md,in-session-loop.md,graceful-control.md,agent-ecosystem.md,token-economy.md}, docs/architecture/superpowers-vs-ohp.md, docs/guides/autonomous-loop.md, tests/test_generic_purity.py",
+        "summary": "Purged all remaining domain jargon (no look-ahead, cost_fee_path, no edge, entry/exit, economic), aligned all .agents/loop/ and .agents/knowledge/ canonical paths, updated docs/guides/autonomous-loop.md for all 4 hosts, and hardened tests/test_generic_purity.py.",
+        "checks": [
+          {
+            "reference": "python -B -m unittest tests.test_generic_purity tests.test_ohp_conformance -q",
+            "summary": "Generic purity linter and OHP conformance tests pass with zero violations",
+            "result": "passed"
+          }
+        ]
+      },
+      "path": "findings/F-011.md",
+      "depends_on": [
+        "F-005",
+        "F-008",
+        "F-009",
+        "F-010"
+      ],
+      "evidence": [
+        {
+          "kind": "source",
+          "reference": "skills/loop/assets/templates/profile.template.yaml:19",
+          "summary": "Retained 'no look-ahead' backtesting jargon in default boundaries."
+        },
+        {
+          "kind": "source",
+          "reference": "skills/loop/references/coverage-ledger.md:27,58",
+          "summary": "Retained 'cost_fee_path' and 'cost dominance / no edge' trading terms."
+        },
+        {
+          "kind": "source",
+          "reference": "skills/loop/references/graceful-control.md:25-92",
+          "summary": "Referenced .loop/ paths instead of canonical .agents/loop/ paths."
+        }
+      ],
+      "decision": {
+        "by": "user",
+        "summary": "Accepted purging all residual domain jargon, aligning all .agents/loop/ and .agents/knowledge/ paths across skills/loop/, updating docs/guides/autonomous-loop.md, and hardening tests/test_generic_purity.py.",
+        "reference": "User request to validate generic and agnostic approach and ensure alignment everywhere with zero compromise."
+      }
+    },
+    {
+      "id": "F-012",
+      "title": "Zero-Manual-Switch Planner-Executor Split, implementer (flash) Subagent, and Single-Writer Lease Protocol",
+      "kind": "alignment",
+      "severity": "high",
+      "priority": "P0",
+      "confidence": "confirmed",
+      "status": "accepted",
+      "plan_status": "done",
+      "completion": {
+        "reference": "skills/loop/assets/templates/agents/implementer.yaml, skills/loop/references/agent-ecosystem.md, skills/loop/references/in-session-loop.md, docs/standards/rfc-0005-universal-harness-adapters.md, docs/standards/rfc-0006-subagent-orchestration-and-skill-activation.md",
+        "summary": "Introduced the implementer (flash) subagent with Single-Writer Lease protocol and Planner-Executor split, eliminating manual model switching while retaining Director git exclusivity.",
+        "checks": [
+          {
+            "reference": "python -B -m unittest tests.test_generic_purity tests.test_ohp_conformance -q",
+            "summary": "Generic purity linter and OHP conformance test suite pass with zero violations",
+            "result": "passed"
+          }
+        ]
+      },
+      "path": "findings/F-012.md",
+      "depends_on": [
+        "F-009",
+        "F-010",
+        "F-011"
+      ],
+      "evidence": [
+        {
+          "kind": "source",
+          "reference": "skills/loop/SKILL.md:80-95",
+          "summary": "Lists 5 read-only subagents with no implementer (flash) builder persona to execute pre-planned packets."
+        },
+        {
+          "kind": "source",
+          "reference": "skills/loop/references/agent-ecosystem.md:112-117",
+          "summary": "Mandates that no subagent can ever edit files, forcing pro main sessions to burn thinking quota on mechanical edits."
+        }
+      ],
+      "decision": {
+        "by": "user",
+        "summary": "Accepted the Zero-Manual-Switch Planner-Executor Split: add the implementer (model_tier: flash) subagent with an exclusive Single-Writer Lease for approved Execution Packets, keep git commit / git reset / Dual-Gate adoption exclusive to the Director, and support both pro-hosted and flash-hosted sessions without manual user model switching.",
+        "reference": "User request to eliminate manual switching between high-thinking planning agents and low-quota implementation agents."
+      }
+    },
+    {
+      "id": "F-013",
+      "title": "Autonomous 5-Phase Multi-Skill Lifecycle Router & Comprehensive /goal-Superior Execution Engine",
+      "kind": "alignment",
+      "severity": "high",
+      "priority": "P0",
+      "confidence": "confirmed",
+      "status": "accepted",
+      "plan_status": "done",
+      "completion": {
+        "reference": "skills/loop/SKILL.md, skills/loop/references/dispatch-policy.md, skills/loop/references/loop-protocol.md, adapters/opencode/commands/loop.md",
+        "summary": "Codified the 5-Phase Multi-Skill Lifecycle Router, implementer handoff, and <!-- GOAL_COMPLETE --> / <!-- GOAL_CANCELLED --> completion seal across the loop execution engine.",
+        "checks": [
+          {
+            "reference": "python -B -m unittest tests.test_generic_purity tests.test_ohp_conformance -q",
+            "summary": "Generic purity linter and OHP conformance test suite pass with zero violations",
+            "result": "passed"
+          }
+        ]
+      },
+      "path": "findings/F-013.md",
+      "depends_on": [
+        "F-010",
+        "F-012"
+      ],
+      "evidence": [
+        {
+          "kind": "source",
+          "reference": "skills/loop/SKILL.md:150-165",
+          "summary": "Lists the 9-step cycle without explicitly showing the 5-Phase Multi-Skill Router (characterize -> knowledge -> audit -> loop -> enhance), the implementer (flash) packet handoff, or the <!-- GOAL_COMPLETE --> completion seal."
+        },
+        {
+          "kind": "source",
+          "reference": "skills/loop/references/loop-protocol.md:52-96",
+          "summary": "Lacks the explicit Planner (architect pro) -> Packet (active_packet.json) -> Executor (implementer flash) handoff and /goal marker emission."
+        }
+      ],
+      "decision": {
+        "by": "user",
+        "summary": "Accepted upgrading skills/loop/ and its protocol references into the Autonomous 5-Phase Multi-Skill & Multi-Model Goal Engine that automatically switches across skills and model-tiered subagents and emits <!-- GOAL_COMPLETE --> when all target and coverage gates are satisfied.",
+        "reference": "User request for a smart harness that switches across skills and agents automatically and is more comprehensive, accurate, professional, and efficient than /goal."
+      }
+    },
+    {
+      "id": "F-014",
+      "title": "Deterministic Execution Packet Contract (loop.packet.v1), init_loop.py / validate_loop.py Wiring, and Full Conformance & Lock Certification",
+      "kind": "alignment",
+      "severity": "high",
+      "priority": "P1",
+      "confidence": "confirmed",
+      "status": "accepted",
+      "plan_status": "done",
+      "completion": {
+        "reference": "skills/loop/assets/templates/packet.template.json, skills/loop/scripts/init_loop.py, skills/loop/scripts/validate_loop.py, tests/test_ohp_conformance.py, harness.lock",
+        "summary": "Created packet.template.json (loop.packet.v1), wired implementer and active_packet.json into init_loop.py and validate_loop.py, verified all 6 specialist personas, and regenerated harness.lock.",
+        "checks": [
+          {
+            "reference": "python -B skills/loop/scripts/openharness_cli.py lock --check --manifest harness.json",
+            "summary": "Harness lock verified with zero drift across all components",
+            "result": "passed"
+          },
+          {
+            "reference": "python -B -m unittest discover -s tests -p \"test_*.py\" -q",
+            "summary": "All test suites pass cleanly across all repository lanes",
+            "result": "passed"
+          }
+        ]
+      },
+      "path": "findings/F-014.md",
+      "depends_on": [
+        "F-012",
+        "F-013"
+      ],
+      "evidence": [
+        {
+          "kind": "source",
+          "reference": "skills/loop/scripts/init_loop.py:245-270,301-382",
+          "summary": "Scaffolds plans/next_moves.json and 5 subagents, omitting plans/active_packet.json (loop.packet.v1) and implementer."
+        },
+        {
+          "kind": "source",
+          "reference": "skills/loop/scripts/validate_loop.py:154-181",
+          "summary": "Does not validate plans/active_packet.json (loop.packet.v1)."
+        }
+      ],
+      "decision": {
+        "by": "user",
+        "summary": "Accepted adding packet.template.json (loop.packet.v1), wiring implementer and plans/active_packet.json into init_loop.py and validate_loop.py, updating test_ohp_conformance.py, and sealing harness.lock.",
+        "reference": "User request for a detailed, turnkey execution plan for the low-quota implementation agent."
+      }
+    },
+    {
+      "id": "F-015",
+      "title": "Complete Target Workspace Tool Provisioning (ast_slice.py, promote_tool.py), Polyglot/Method AST Slicing with 2,500-Byte Projection Cap, and Single-Source Subagent Rendering",
+      "kind": "defect",
+      "severity": "high",
+      "priority": "P0",
+      "confidence": "confirmed",
+      "status": "accepted",
+      "plan_status": "done",
+      "completion": {
+        "reference": "skills/loop/scripts/ast_slice.py, skills/loop/scripts/init_loop.py, tests/test_ohp_conformance.py",
+        "summary": "Copied HELPER_SCRIPTS (ast_slice.py, apply_packet.py, promote_tool.py, validate_loop.py) into .agents/loop/scripts/, dynamically rendered host subagent markdown from YAML templates, and upgraded ast_slice.py with ClassName.method extraction, polyglot --list, and a 2,500-byte projection cap.",
+        "checks": [
+          {
+            "reference": "python -B -m unittest tests.test_ohp_conformance -q",
+            "summary": "AST method extraction, polyglot symbol listing, 2,500-byte cap, and .agents/loop/scripts/ provisioning verified",
+            "result": "passed"
+          }
+        ]
+      },
+      "path": "findings/F-015.md",
+      "depends_on": [
+        "F-014"
+      ],
+      "evidence": [
+        {
+          "kind": "source",
+          "reference": "skills/loop/scripts/init_loop.py:216-382",
+          "summary": "Created .agents/loop/scripts/ as an empty directory without copying ast_slice.py, promote_tool.py, or validate_loop.py, and duplicated subagent prompts in a hardcoded dict."
+        },
+        {
+          "kind": "source",
+          "reference": "skills/loop/scripts/ast_slice.py:32-119",
+          "summary": "Matched only top-level Python AST nodes, returned [] for non-Python --list, and lacked a 2,500-byte output cap."
+        }
+      ],
+      "decision": {
+        "by": "user",
+        "summary": "Accepted provisioning helper scripts into .agents/loop/scripts/, dynamically rendering host subagent markdown from YAML templates, and upgrading ast_slice.py with ClassName.method, polyglot --list, and a 2,500-byte cap.",
+        "reference": "User end-to-end audit decision accepting F-015, F-016, and F-017."
+      }
+    },
+    {
+      "id": "F-016",
+      "title": "Deterministic Execution Packet Engine (apply_packet.py) — Single-Call RFC-0018 Anchor Verification, Atomic Multi-File Mutation, Narrow Verification, and Automatic Rollback",
+      "kind": "opportunity",
+      "severity": "high",
+      "priority": "P0",
+      "confidence": "confirmed",
+      "status": "accepted",
+      "plan_status": "done",
+      "completion": {
+        "reference": "skills/loop/scripts/apply_packet.py, skills/loop/assets/templates/agents/implementer.yaml, tests/test_ohp_conformance.py",
+        "summary": "Created apply_packet.py for single-call RFC-0018 exact + whitespace-healed packet mutation, Single-Writer Lease enforcement, narrow verification execution, atomic rollback on failure, and <= 2,500-byte receipts.",
+        "checks": [
+          {
+            "reference": "python -B -m unittest tests.test_ohp_conformance -q",
+            "summary": "Packet execution, whitespace anchor healing, verification failure rollback, and lease enforcement verified",
+            "result": "passed"
+          }
+        ]
+      },
+      "path": "findings/F-016.md",
+      "depends_on": [
+        "F-014",
+        "F-015"
+      ],
+      "evidence": [
+        {
+          "kind": "source",
+          "reference": "skills/loop/assets/templates/packet.template.json:1-22",
+          "summary": "Declared edits and verification_commands in loop.packet.v1 without a deterministic executor script."
+        }
+      ],
+      "decision": {
+        "by": "user",
+        "summary": "Accepted creating skills/loop/scripts/apply_packet.py to execute active_packet.json deterministically in a single tool call with RFC-0018 anchor healing and automatic rollback on verification failure.",
+        "reference": "User end-to-end audit decision accepting F-015, F-016, and F-017."
+      }
+    },
+    {
+      "id": "F-017",
+      "title": "Full harness.json Lock Coverage of Template Assets, MCP Server 2,500-Byte Projection Enforcement & loop_packet Tool, and Token Budget Optimization",
+      "kind": "alignment",
+      "severity": "medium",
+      "priority": "P1",
+      "confidence": "confirmed",
+      "status": "accepted",
+      "plan_status": "done",
+      "completion": {
+        "reference": "harness.json, tools/mcp_server.py, tests/test_mcp_server.py, skills/loop/SKILL.md, harness.lock",
+        "summary": "Added template/subagent globs and apply_packet.py to harness.json (130 files tracked under 150,000 token budget at 147,819 tokens), upgraded tools/mcp_server.py with 2,500-byte cap, enriched loop_status, and loop_packet tool, and regenerated harness.lock.",
+        "checks": [
+          {
+            "reference": "python -B skills/loop/scripts/openharness_cli.py audit --manifest harness.json",
+            "summary": "All 130 harness files pass budget and reachability checks with zero errors",
+            "result": "passed"
+          },
+          {
+            "reference": "python -B -m unittest tests.test_mcp_server -q",
+            "summary": "MCP loop_status, loop_packet, and 2,500-byte journal cap pass cleanly",
+            "result": "passed"
+          }
+        ]
+      },
+      "path": "findings/F-017.md",
+      "depends_on": [
+        "F-015",
+        "F-016"
+      ],
+      "evidence": [
+        {
+          "kind": "source",
+          "reference": "harness.json:19-33",
+          "summary": "Omitted skills/*/assets/templates/*.{json,yaml} and skills/*/assets/templates/agents/*.yaml from lock coverage."
+        },
+        {
+          "kind": "source",
+          "reference": "tools/mcp_server.py:57-245",
+          "summary": "Returned unbounded JSON on tools/call and omitted loop_packet and coverage_summary / model_routing."
+        }
+      ],
+      "decision": {
+        "by": "user",
+        "summary": "Accepted expanding harness.json lock coverage to all 130 files while keeping total_tokens <= 150,000 through prose condensation, and upgrading tools/mcp_server.py with _bounded_json, enriched loop_status, and loop_packet.",
+        "reference": "User end-to-end audit decision accepting F-015, F-016, and F-017."
+      }
+    }
+  ]
+}

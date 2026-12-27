@@ -58,9 +58,10 @@ OHP mandates a strict functional separation between executive decisions and expl
 │     SPECIALIZED WORKERS     │ │    DYNAMIC DOMAIN SKILLS    │
 │  - Diagnostician (Forensics)│ │  - Latency / Profiling      │
 │  - Architect (Design/Specs) │ │  - Resource Leak Diagnosis  │
-│  - Verifier (Gate Audits)   │ │  - Cross-Workload Matrix    │
-│  - Synthesizer (Log Bounds) │ │  - Formal Specification     │
-│  * Output: <= 2,500 bytes   │ │  * Loaded dynamically       │
+│  - Implementer (Builder)    │ │  - Cross-Workload Matrix    │
+│  - Verifier (Gate Audits)   │ │  - Formal Specification     │
+│  - Synthesizer (Log Bounds) │ │  * Loaded dynamically       │
+│  * Output: <= 2,500 bytes   │ │                             │
 └─────────────────────────────┘ └─────────────────────────────┘
 ```
 
@@ -77,11 +78,12 @@ An OHP Orchestrator **MUST NOT** perform deep exploration or large-scale data di
 
 ### 4.1 Subagent Contract & Deliverable Bounds
 When dispatching a subagent, the Orchestrator MUST enforce:
-- **Read-Only Invariant:** Subagents MUST NOT edit code, delete files, or make git commits.
-- **Strict Output Projection:** Subagents MUST return a structured, bounded finding $\le 2,500$ bytes containing:
-  1. Root cause summary ($\le 5$ bullet points).
-  2. Exact evidence locations (`path:line` format).
-  3. Actionable recommendation with concrete parameters/interfaces.
+- **Single-Writer Lease & Read-Only Invariant:** Analytical subagents (`architect`, `diagnostician`, `verifier`, `researcher`, `synthesizer`) MUST NOT edit code, delete files, or make git commits (`permissions.edit: deny`). Under an approved Execution Packet (`loop.packet.v1`), only the `implementer` specialist (`model_tier: flash`, `write_lease: packet_only`) may apply declared file edits with RFC-0018 mutation exactness.
+- **Director Git Exclusivity:** Subagents MUST NEVER make git commits, reset branches, or mutate `.agents/loop/loop.json` (`permissions.git_mutation: deny`).
+- **Strict Output Projection:** Subagents MUST return a structured, bounded finding or receipt $\le 2,500$ bytes containing:
+  1. Root cause summary or execution status ($\le 5$ bullet points).
+  2. Exact evidence locations (`path:line` format) or modified ranges.
+  3. Actionable recommendation or verification command exit code.
 
 ---
 
@@ -89,29 +91,34 @@ When dispatching a subagent, the Orchestrator MUST enforce:
 
 An OHP Orchestrator operating within an environment exposing modular domain skills MUST NOT ignore registered skills. Prior to dispatching work on an engineering front, the Orchestrator SHALL dynamically inspect available host skills (`.agents/skills/`, `.opencode/skills/`, or host tools) and bind them to the active engineering front according to their semantic archetypes.
 
-### 5.1 Canonical Semantic Front-to-Skill Dispatch Matrix
+### 5.1 Canonical Semantic Front-to-Skill & Model-Tier Dispatch Matrix
 
-| Canonical Front | Target Objective / Operation | Matched Domain Skill Archetype | Dedicated Persona |
-| :--- | :--- | :--- | :--- |
-| **`diagnose`** | Bottleneck profiling, latency decomposition, error clustering | `*-diagnosis`, `*-profiling`, `*-metrics` | `diagnostician` |
-| **`audit`** | Interface compliance, safety boundary checks, static linting | `*-audit`, `*-lint`, `*-security` | `verifier` |
-| **`research`** | Theoretical bounds, literature/spec review, capability mining | `*-research`, `*-spec`, `*-oracle` | `synthesizer` |
-| **`improve`** | Algorithmic refactoring, caching, data structure optimization | `*-optimization`, `*-refactor`, `*-tuning` | `architect` |
-| **`harden`** | Regression defense, determinism checks, edge-case testing | `*-validation`, `*-fuzzing`, `*-testing` | `verifier` |
-| **`pipeline`** | Build system, CI matrix, receipt aggregation | `*-pipeline`, `*-ci`, `*-build` | `synthesizer` |
-| **`knowledge`** | Map of Content indexing, invariant compounding | `knowledge`, `*-docs` | `synthesizer` |
+| Canonical Front | Target Objective / Operation | Matched Core / Domain Skill Archetype | Dedicated Persona | `model_tier` (Escalate) |
+| :--- | :--- | :--- | :--- | :--- |
+| **`orient`** | Baseline verification, worktree integrity, profile & wiki boot | `knowledge`, `characterize` | `researcher` | `flash` (`pro`) |
+| **`discover`** | Inventory CLI surfaces, benchmarks, and installed skills | `knowledge`, `*-discovery` | `researcher` | `flash` (`pro`) |
+| **`audit`** | Interface compliance, safety boundary checks, static linting | `audit`, `*-audit`, `*-lint`, `*-security` | `verifier` | `flash` (`pro`) |
+| **`diagnose`** | Bottleneck profiling, latency decomposition, error clustering | `*-diagnosis`, `*-profiling`, `*-metrics` | `diagnostician` | `pro` (`pro`) |
+| **`research`** | Theoretical bounds, literature/spec review, capability mining | `*-research`, `*-spec`, `*-oracle` | `researcher` / `synthesizer` | `flash` (`pro`) |
+| **`debug`** | Root-cause defect isolation, minimal repro, regression fix | `*-debug`, `*-diagnosis`, `audit` | `diagnostician` (`pro`) $\to$ `implementer` (`flash`) $\to$ `verifier` (`flash`) | `pro` / `flash` |
+| **`improve`** | Algorithmic refactoring, caching, data structure optimization | `*-optimization`, `*-refactor`, `*-tuning` | `architect` (`pro`) $\to$ `implementer` (`flash`) | `pro` / `flash` |
+| **`harden`** | Regression defense, determinism checks, edge-case testing | `*-validation`, `*-fuzzing`, `*-testing` | `verifier` (`flash`) $\to$ `implementer` (`flash`) | `flash` (`pro`) |
+| **`performance`** | Hardware ceiling comparison, flamegraph/memory profiling | `*-profiling`, `*-benchmark`, `*-performance` | `diagnostician` | `pro` (`pro`) |
+| **`pipeline`** | Build system, CI matrix, receipt aggregation | `*-pipeline`, `*-ci`, `*-build` | `synthesizer` (`flash_lite`) $\to$ `implementer` (`flash`) | `flash_lite` (`flash`) |
+| **`knowledge`** | Map of Content indexing, invariant compounding | `knowledge`, `enhance`, `*-docs` | `synthesizer` | `flash_lite` (`flash`) |
+| **`plan`** | Sub-target decomposition, EV ranking, structural roadmapping | `audit`, `*-planning` | `architect` | `pro` (`pro`) |
 
 ---
 
-## 6. Harness Persona Harmonization
+## 6. Harness Persona Harmonization & Multi-Model Tiering
 
-To guarantee complete portability across agent harnesses, project scaffolding MUST declare specialized agent personas in formats natively discoverable by each host runtime:
+To guarantee complete portability and optimal token cost-efficiency across agent harnesses, project scaffolding MUST declare the 6 specialized agent personas (`diagnostician`, `architect`, `implementer`, `verifier`, `researcher`, `synthesizer`) with explicit `model_tier` (`pro`, `flash`, `flash_lite`) and `max_output_bytes: 2500` in formats natively discoverable by each host runtime:
 
-1. **OpenCode:** Materialized as Markdown definitions in `.opencode/agent/<name>.md`.
-2. **Claude Code / MCP:** Materialized as tool definitions or plugin agent descriptors in `.claude-plugin/` and `tools/mcp_server.py`.
-3. **Antigravity / Generic OHP:** Materialized as declarative YAML descriptors in `.agents/subagents/<name>.yaml`.
+1. **OpenCode:** Materialized as Markdown definitions in `.opencode/agent/<name>.md` and `.opencode/agents/<name>.md` with `model_tier`, `temperature: 0.0`, and `max_output_bytes: 2500` frontmatter.
+2. **Claude Code / MCP:** Materialized as Markdown definitions in `.claude/agents/<name>.md` and tool definitions in `tools/mcp_server.py`.
+3. **Antigravity / Generic OHP:** Materialized as declarative YAML descriptors in `.agents/subagents/<name>.yaml` with `model_tier`, `model_routing`, `escalate_to`, `matched_fronts`, `max_output_bytes: 2500`, and `permissions`, plus `model_routing` and `discovered_skills` in `.agents/loop/env.json`.
 
-Scaffolding tools (such as `skills/loop/scripts/init_loop.py`) MUST generate both `.agents/subagents/*.yaml` and `.opencode/agent/*.md` to ensure zero runtime friction across all environments.
+Scaffolding tools (such as `skills/loop/scripts/init_loop.py`) MUST generate `.agents/subagents/*.yaml` and host-specific agent descriptors to ensure zero runtime friction across all environments.
 
 ---
 

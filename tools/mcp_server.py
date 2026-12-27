@@ -11,6 +11,46 @@ import sys
 from pathlib import Path
 from typing import Any
 
+MAX_MCP_BYTES = 2500
+
+
+def _bounded_json(payload: dict) -> str:
+    rendered = json.dumps(payload, indent=2)
+    if len(rendered.encode("utf-8")) <= MAX_MCP_BYTES:
+        return rendered
+    compact = json.dumps(payload, separators=(",", ":"))
+    if len(compact.encode("utf-8")) <= MAX_MCP_BYTES:
+        return compact
+    trimmed = dict(payload)
+    trimmed["truncated"] = True
+    if "entries" in trimmed and isinstance(trimmed["entries"], list):
+        entries = list(trimmed["entries"])
+        while (
+            entries
+            and len(
+                json.dumps({**trimmed, "entries": entries}, separators=(",", ":")).encode("utf-8")
+            )
+            > MAX_MCP_BYTES
+        ):
+            entries.pop(0)
+        trimmed["entries"] = entries
+        out = json.dumps(trimmed, separators=(",", ":"))
+        if len(out.encode("utf-8")) <= MAX_MCP_BYTES:
+            return out
+    # Progressively drop largest non-essential keys while preserving valid JSON <= MAX_MCP_BYTES
+    for key in sorted(
+        (k for k in trimmed if k not in ("truncated", "status", "error", "schema")),
+        key=lambda k: len(json.dumps(trimmed[k], separators=(",", ":")).encode("utf-8")),
+        reverse=True,
+    ):
+        trimmed.pop(key, None)
+        out = json.dumps(trimmed, separators=(",", ":"))
+        if len(out.encode("utf-8")) <= MAX_MCP_BYTES:
+            return out
+    return json.dumps(
+        {"truncated": True, "error": "payload exceeded 2500-byte cap"}, separators=(",", ":")
+    )
+
 
 def get_loop_dir(root: Path) -> Path:
     for relative in (".agents/loop", ".loop"):
@@ -42,16 +82,67 @@ def tool_loop_status(root: Path, _args: dict) -> dict:
         }
     try:
         data = json.loads(state_file.read_text(encoding="utf-8"))
-        return {
+        iteration = data.get("iteration")
+        if iteration is None:
+            iteration = data.get("step", 0)
+        champion = data.get("champion")
+        if champion is None:
+            champion = data.get("incumbent", {})
+        active_front = data.get("active_front")
+        if not active_front:
+            resume_pointer = data.get("resume_pointer")
+            if isinstance(resume_pointer, dict):
+                active_front = resume_pointer.get("front", "orient")
+            else:
+                active_front = "orient"
+        res: dict[str, Any] = {
             "status": data.get("status", "unknown"),
-            "iteration": data.get("iteration", 0),
-            "champion": data.get("champion", {}),
-            "active_front": data.get("active_front", "orient"),
+            "iteration": iteration,
+            "champion": champion,
+            "active_front": active_front,
             "loop_path": str(loop_dir),
             "knowledge_path": str(get_knowledge_dir(root)),
         }
+        cov_file = loop_dir / "coverage.json"
+        if cov_file.is_file():
+            cov = json.loads(cov_file.read_text(encoding="utf-8"))
+            fronts = cov.get("fronts", {}) if isinstance(cov, dict) else {}
+            term = sum(
+                1
+                for f in fronts.values()
+                if isinstance(f, dict)
+                and str(f.get("status", "")).upper() in ("ADOPTED", "COVERED-EXHAUSTED", "NA")
+            )
+            res["coverage_summary"] = {
+                "total_fronts": len(fronts),
+                "terminal_fronts": term,
+                "unexplored_fronts": len(fronts) - term,
+            }
+        active_pkt = loop_dir.joinpath("plans", "active_packet.json")
+        if active_pkt.is_file():
+            packet_obj = json.loads(active_pkt.read_text(encoding="utf-8"))
+            if isinstance(packet_obj, dict):
+                res["active_packet"] = {
+                    "packet_id": packet_obj.get("packet_id"),
+                    "status": packet_obj.get("status"),
+                    "front": packet_obj.get("front"),
+                }
+        env_file = loop_dir / "env.json"
+        if env_file.is_file():
+            env = json.loads(env_file.read_text(encoding="utf-8"))
+            if isinstance(env, dict):
+                res["discovered_skills"] = sorted(list((env.get("discovered_skills") or {}).keys()))
+                res["discovered_mcps"] = sorted(list((env.get("discovered_mcps") or {}).keys()))
+                if isinstance(env.get("orchestration"), dict):
+                    res["orchestration"] = env["orchestration"]
+                res["model_routing"] = {
+                    k: v.get("model_tier")
+                    for k, v in (env.get("model_routing") or {}).items()
+                    if isinstance(v, dict)
+                }
+        return res
     except Exception as exc:
-        return {"error": f"Failed to parse loop.json: {exc}"}
+        return {"error": f"Failed to parse loop state: {exc}"}
 
 
 def tool_loop_step(root: Path, _args: dict) -> dict:
@@ -113,9 +204,36 @@ def tool_loop_verify(root: Path, _args: dict) -> dict:
     }
 
 
+def tool_loop_packet(root: Path, args: dict) -> dict:
+    action = str((args or {}).get("action", "status"))
+    packet_file = get_loop_dir(root) / "plans" / "active_packet.json"
+    if action == "status":
+        if not packet_file.is_file():
+            return {"error": f"No active packet found at {packet_file}"}
+        try:
+            return json.loads(packet_file.read_text(encoding="utf-8"))
+        except Exception as exc:
+            return {"error": f"Failed to parse active_packet.json: {exc}"}
+    if action in ("dry_run", "apply"):
+        scripts_dir = Path(__file__).resolve().parent.parent / "skills" / "loop" / "scripts"
+        if str(scripts_dir) not in sys.path:
+            sys.path.insert(0, str(scripts_dir))
+        from apply_packet import execute_packet
+
+        _, receipt = execute_packet(
+            project_dir=root,
+            packet_path=packet_file,
+            run_verify=bool((args or {}).get("verify", True)),
+            rollback_on_fail=bool((args or {}).get("rollback_on_fail", True)),
+            dry_run=(action == "dry_run"),
+        )
+        return receipt
+    return {"error": f"Invalid action '{action}' (expected 'status', 'dry_run', or 'apply')"}
+
+
 TOOLS: dict[str, dict[str, Any]] = {
     "loop_status": {
-        "description": "Inspect active champion, iteration, current front, and status of the autonomous loop.",
+        "description": "Inspect active champion, iteration, current front, coverage, skills, and status of the autonomous loop.",
         "inputSchema": {"type": "object", "properties": {}},
         "handler": tool_loop_status,
     },
@@ -136,6 +254,22 @@ TOOLS: dict[str, dict[str, Any]] = {
         "description": "Check verification readiness and rules from repository profile.yaml.",
         "inputSchema": {"type": "object", "properties": {}},
         "handler": tool_loop_verify,
+    },
+    "loop_packet": {
+        "description": "Inspect, dry-run validate, or deterministically apply .agents/loop/plans/active_packet.json (loop.packet.v1).",
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "action": {
+                    "type": "string",
+                    "enum": ["status", "dry_run", "apply"],
+                    "default": "status",
+                },
+                "verify": {"type": "boolean", "default": True},
+                "rollback_on_fail": {"type": "boolean", "default": True},
+            },
+        },
+        "handler": tool_loop_packet,
     },
 }
 
@@ -166,7 +300,7 @@ def handle_request(request: dict, root: Path) -> dict | None:
             "result": {
                 "protocolVersion": "2024-11-05",
                 "capabilities": {"tools": {}},
-                "serverInfo": {"name": "agentic-loop-mcp", "version": "1.0.0"},
+                "serverInfo": {"name": "openharness-mcp", "version": "0.2.0"},
             },
         }
 
@@ -183,7 +317,16 @@ def handle_request(request: dict, root: Path) -> dict | None:
 
     if method == "tools/call":
         tool_name = params.get("name")
-        arguments = params.get("arguments", {})
+        raw_args = params.get("arguments")
+        arguments = {} if raw_args is None else raw_args
+        if not isinstance(arguments, dict):
+            if msg_id is None:
+                return None
+            return {
+                "jsonrpc": "2.0",
+                "id": msg_id,
+                "error": {"code": -32602, "message": "arguments must be an object"},
+            }
         if tool_name not in TOOLS:
             if msg_id is None:
                 return None
@@ -196,7 +339,7 @@ def handle_request(request: dict, root: Path) -> dict | None:
         return {
             "jsonrpc": "2.0",
             "id": msg_id,
-            "result": {"content": [{"type": "text", "text": json.dumps(result, indent=2)}]},
+            "result": {"content": [{"type": "text", "text": _bounded_json(result)}]},
         }
 
     if msg_id is None:
@@ -210,7 +353,10 @@ def handle_request(request: dict, root: Path) -> dict | None:
 
 def main() -> None:
     root = Path(
-        os.environ.get("AGENTIC_LOOP_ROOT", os.environ.get("OPENLOOP_ROOT", os.getcwd()))
+        os.environ.get(
+            "OPENHARNESS_ROOT",
+            os.environ.get("AGENTIC_LOOP_ROOT", os.environ.get("OPENLOOP_ROOT", os.getcwd())),
+        )
     ).resolve()
     for raw_line in sys.stdin:
         line = raw_line.strip()
@@ -219,6 +365,13 @@ def main() -> None:
         try:
             request = json.loads(line)
         except json.JSONDecodeError:
+            err = {
+                "jsonrpc": "2.0",
+                "id": None,
+                "error": {"code": -32700, "message": "Parse error"},
+            }
+            sys.stdout.write(json.dumps(err) + "\n")
+            sys.stdout.flush()
             continue
         try:
             response = handle_request(request, root)

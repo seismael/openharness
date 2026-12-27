@@ -7,10 +7,10 @@
 //
 // The guard never writes a file and fails open when the target cannot be read.
 
-import { readFileSync } from "node:fs"
+import { readFileSync, statSync } from "node:fs"
 import { isAbsolute, resolve } from "node:path"
 
-import { resolveAnchor } from "./mutation-guard-core.mjs"
+import { checkShellCommand, resolveAnchor } from "./mutation-guard-core.mjs"
 
 const MAX_BYTES = 2_000_000
 
@@ -29,13 +29,23 @@ export default {
     const api = ctx?.tool ?? ctx?.session
     if (!api || typeof api.hook !== "function") return
     await api.hook("execute.before", (event: any) => {
-      if (!event || event.tool !== "edit") return
+      if (!event) return
+      if (event.tool === "shell" || event.tool === "bash") {
+        const cmd = event.input?.command
+        const shellVerdict = checkShellCommand(cmd)
+        if (shellVerdict.action === "block") {
+          throw new Error(`[mutation-guard] ${shellVerdict.message}.`)
+        }
+        return
+      }
+      if (event.tool !== "edit") return
       const input = event.input
       if (!input || typeof input.oldString !== "string") return
       const path = targetPath(input, event, ctx)
       if (!path) return
       let text: string
       try {
+        if (statSync(path).size > MAX_BYTES) return
         text = readFileSync(path, "utf8")
       } catch {
         return

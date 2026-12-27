@@ -11,7 +11,7 @@
   "properties": {
     "schema": {
       "type": "string",
-      "enum": ["coverage.v1"]
+      "enum": ["loop.coverage.v1", "coverage.v1"]
     },
     "fronts": {
       "type": "object",
@@ -22,7 +22,20 @@
         "properties": {
           "status": {
             "type": "string",
-            "enum": ["unstarted", "active", "covered", "exhausted"]
+            "enum": [
+              "UNEXPLORED",
+              "IN_PROGRESS",
+              "VERIFIED_SOUND",
+              "COVERED_EXHAUSTED",
+              "OPEN_DEFECT",
+              "EXPLORING",
+              "EXHAUSTED",
+              "BLOCKED",
+              "unstarted",
+              "active",
+              "covered",
+              "exhausted"
+            ]
           },
           "evidence": {
             "type": "string"

@@ -41,6 +41,9 @@ the installed skill, the wheel, and an editable install. The `openharness_*.py` 
 - Never weaken a gate, remove a component, or raise a budget to make a finding disappear.
 - The OpenCode adapter ships the `/openharness` command and the read-only `harness-editor`
   subagent; keep both loadable and honest about what the host enforces.
+- **Zero-Chatter & Complete Implementation**: Lead with concrete findings, diffs, or bounded receipts (`<= 2500` bytes). Omit conversational filler while implementing every requirement, schema contract, and test case in full.
+- **Mutation Exactness (RFC-0018)**: Read the exact target range on disk immediately before every `edit` and use its verbatim bytes as the anchor. Write new files once; never write-then-edit.
+- **Workspace Hygiene**: Keep the repository root free of scratch files; isolate temporary probes in `.agents/loop/scratch/` or `tempfile.TemporaryDirectory`.
 
 ## Verification
 

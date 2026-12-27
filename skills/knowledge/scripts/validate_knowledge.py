@@ -27,6 +27,7 @@ MAX_LEAF_BYTES = 3072
 # Optional autonomous-loop artifacts (see the loop skill). Validated only if present.
 LOOP_COVERAGE_SCHEMA = "loop.coverage.v1"
 LOOP_PROFILE_SCHEMA = "loop.profile.v1"
+VALID_COVERAGE_SCHEMAS = {LOOP_COVERAGE_SCHEMA, "coverage.v1"}
 
 MD_LINK_PATTERN = re.compile(r"\[([^\]]+)\]\(([^)]+\.md)(?:#[^)]+)?\)")
 WIKI_LINK_PATTERN = re.compile(r"\[\[([^\]|]+)(?:\|[^\]]+)?\]\]")
@@ -80,8 +81,10 @@ def validate_loop_artifacts(kb_dir: Path) -> list[str]:
     if coverage.is_file():
         payload = _load_json_object(coverage, "coverage.json", errors)
         if payload is not None:
-            if payload.get("schema") != LOOP_COVERAGE_SCHEMA:
-                errors.append(f"coverage.json schema must be '{LOOP_COVERAGE_SCHEMA}'")
+            if payload.get("schema") not in VALID_COVERAGE_SCHEMAS:
+                errors.append(
+                    f"coverage.json schema must be '{LOOP_COVERAGE_SCHEMA}' or 'coverage.v1'"
+                )
             if not isinstance(payload.get("fronts"), dict) or not payload.get("fronts"):
                 errors.append("coverage.json must contain a non-empty 'fronts' mapping")
 

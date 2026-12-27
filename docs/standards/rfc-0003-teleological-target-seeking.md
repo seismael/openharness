@@ -32,7 +32,7 @@ First-generation AI coding agents exhibit a common structural failure mode:
 3. The agent tests the 3–5 items.
 4. When all items are adopted or rejected, the agent halts, yields its turn, and asks the human: *"I have tested all options. What should I do next?"*
 
-This behavior confuses **"the predefined checklist of parameter knobs is exhausted"** with **"the objective is exhausted"**. In complex engineering, parameter sweeps represent the lowest tier of optimization. The true profit and performance frontiers lie in diagnosing architectural bottlenecks, uncalled capabilities, and suppressed signals.
+This behavior confuses **"the predefined checklist of parameter knobs is exhausted"** with **"the objective is exhausted"**. In complex engineering, parameter sweeps represent the lowest tier of optimization. The true efficiency and performance frontiers lie in diagnosing architectural bottlenecks, uncalled capabilities, and suppressed signals.
 
 ---
 
@@ -129,7 +129,7 @@ From the diagnostic findings, the engine MUST:
 In enterprise software engineering, documentation often contains notes such as *"operator-gated"*, *"requires manual approval"*, or *"human authorization needed"*.
 
 An OHP engine SHALL enforce the following strict boundary:
-1. **Live Production vs. Headless Evaluation:** Restrictions regarding operator gates apply **strictly to live production environments** (deploying to mainnet, updating live customer databases, altering production cloud infrastructure).
+1. **Live Production vs. Headless Evaluation:** Restrictions regarding operator gates apply **strictly to live production environments** (deploying to production clusters, updating live customer databases, altering production cloud infrastructure).
 2. **Unconditional Simulation Authority:** In headless evaluation (`eval` mode, test environments, simulation harnesses, benchmark rigs), an OHP engine possesses **100% unconditional authorization** to prototype, simulate, benchmark, and falsify any candidate mechanism, formula, or architecture.
 3. An engine MUST NOT pause or yield its turn in simulation on the grounds of inherited production conservatism.
 

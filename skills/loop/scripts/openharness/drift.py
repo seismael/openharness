@@ -77,7 +77,9 @@ def component_records(
     ``stats`` is the measurement pass that produced the receipt; when present it
     removes the second read of every file.
     """
-    root = Path(str(receipt["root"]))
+    manifest_ref = str(receipt.get("manifest", "harness.json"))
+    manifest_dir = Path(manifest_ref).parent
+    root = (manifest_dir / str(receipt["root"])).resolve()
     records: list[dict[str, Any]] = []
     for row in receipt["components"]:
         records.append(

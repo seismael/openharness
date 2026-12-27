@@ -1,0 +1,24 @@
+{
+  "schema": "loop.packet.v1",
+  "packet_id": "PKT-000",
+  "status": "IDLE",
+  "front": "orient",
+  "axis": "baseline",
+  "cognitive_tier": 1,
+  "planned_by": {
+    "persona": "architect",
+    "model_tier": "pro"
+  },
+  "executed_by": {
+    "persona": "implementer",
+    "model_tier": "flash",
+    "write_lease": "packet_only"
+  },
+  "matched_skills": [],
+  "affected_layers": [],
+  "cleanup_leftovers": [],
+  "hypothesis": "Initial baseline orientation packet",
+  "kill_criterion": "Baseline command exits non-zero",
+  "edits": [],
+  "verification_commands": []
+}

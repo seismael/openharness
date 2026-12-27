@@ -28,6 +28,19 @@ FORBIDDEN_DOMAIN_PATTERNS = [
     r"\bbacktest",
     r"\bhigh-frequency\b",
     r"\balgorithmic-trading\b",
+    r"\bprofit\b",
+    r"\bmissed\s+trades\b",
+    r"\btrade\s+ticks?\b",
+    r"\bcandles?\b",
+    r"\bsharpe\b",
+    r"\bpnl\b",
+    r"\bno\s+look-ahead\b",
+    r"\bcost_fee_path\b",
+    r"\bno\s+edge\b",
+    r"\bnet_pnl\b",
+    r"\bposition\s+lockout\b",
+    r"\bgive-?backs?\b",
+    r"\bmainnet\b",
 ]
 
 REGEX = re.compile("|".join(FORBIDDEN_DOMAIN_PATTERNS), re.IGNORECASE)

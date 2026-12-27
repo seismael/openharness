@@ -11,7 +11,7 @@ from check_mutation_policy import scan as scan_mutation_policy
 from install_skill import IGNORED_DIRS, ignored, reject_symlink_ancestors
 
 ROOT = Path(__file__).resolve().parent.parent
-TEXT_SUFFIXES = {".md", ".py", ".sh", ".json", ".yaml", ".yml", ".toml", ".txt"}
+TEXT_SUFFIXES = {".md", ".py", ".sh", ".json", ".yaml", ".yml", ".toml", ".txt", ".ts", ".mjs"}
 PUBLIC_DOCUMENTS = (
     "README.md",
     "AGENTS.md",

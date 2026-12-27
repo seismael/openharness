@@ -89,11 +89,13 @@ schema: loop.profile.v1                       # MUST be 'loop.profile.v1'
 project: string                              # Unique identifier of the target project
 target: string                               # Plain-text teleological objective statement
 metric: string                               # Path to evaluation receipt and scalar JSON key
-predicate: string                            # Boolean termination expression over metric keys
+predicate: string | null                     # Optional boolean termination expression over metric keys
 
 paths:
   loop: string                               # Relative path to loop state directory
   agents: string                             # Relative path to agents directory
+  coverage: string                           # (Optional) Relative path to coverage ledger
+  knowledge: string                          # (Optional) Relative path to knowledge directory
 
 boundaries:                                  # System invariants that must never be violated
   - string
@@ -142,7 +144,7 @@ The `loop.json` document records the current execution pointer and champion grou
 }
 ```
 
-The `status` field MUST be one of: `"in_progress"`, `"completed"`, or `"blocked"`.
+The `status` field MUST be one of: `"in_progress"`, `"completed"`, `"blocked"`, `"ACTIVE"`, `"DONE"`, `"STOPPED"`, `"PAUSED"`, or `"running"`. An implementation MAY also supply `"step"` as a synonym for `"iteration"` and `"incumbent"` as a synonym for `"champion"`.
 
 ### 5.2 Append-Only Journal (`journal.jsonl`)
 Every step or turn executed by the engine MUST append exactly one JSON object to `journal.jsonl`:
@@ -171,17 +173,17 @@ The `coverage.json` ledger tracks progress across all 12 engineering fronts:
 
 ```json
 {
-  "schema": "coverage.v1",
+  "schema": "loop.coverage.v1",
   "fronts": {
     "orient": { "status": "exhausted", "evidence": "Baseline reproduced at commit 0b4e21a" },
-    "discover": { "status": "exhausted", "evidence": "Mapped all risk allocation modules in capabilities.md" },
+    "discover": { "status": "exhausted", "evidence": "Mapped all core scheduler modules in capabilities.md" },
     "audit": { "status": "covered", "evidence": "Audit complete; 3 issues logged in issues.jsonl" },
-    "diagnose": { "status": "active", "evidence": "Analyzing 2024 missed momentum entry candles" }
+    "diagnose": { "status": "active", "evidence": "Analyzing tail-latency spikes under concurrent write load" }
   }
 }
 ```
 
-The `status` for each front MUST be one of: `"unstarted"`, `"active"`, `"covered"`, or `"exhausted"`.
+The `schema` MUST be `"loop.coverage.v1"` or `"coverage.v1"`. The `status` for each front MUST be one of: `"unstarted"`, `"active"`, `"covered"`, `"exhausted"`, `"UNEXPLORED"`, `"IN_PROGRESS"`, `"VERIFIED_SOUND"`, `"COVERED_EXHAUSTED"`, `"OPEN_DEFECT"`, `"EXPLORING"`, or `"BLOCKED"`.
 
 ---
 
@@ -261,8 +263,8 @@ A central design defect of early AI agents is halting when a pre-configured move
 
 1. **Mandatory Continuation:** If all items in `plans/next_moves.json` have reached a terminal outcome (adopted or rejected) and the target predicate is not satisfied, the engine SHALL NOT halt.
 2. **First-Principles Diagnostic Escalation:** The engine MUST transition to the `diagnose` or `research` front:
-   - In distributed systems & datastores: Analyze connection pool starvation, lock contention, and queue backlog give-backs.
-   - In quantitative & numerical engines: Analyze suppressed potential, opportunity costs, and peak-to-realized metric give-backs.
+   - In distributed systems & datastores: Analyze connection pool starvation, lock contention, and queue backlog drops.
+   - In numerical & simulation engines: Analyze suppressed potential, opportunity costs, and peak-to-realized metric drops.
    - In web & microservices: Analyze latency breakdown by subsystem, flamegraphs, and thread contention.
    - In compilers & systems runtimes: Inspect instruction caches, memory layout, and branch prediction misses.
 3. **Queue Replenishment:** From the diagnostic findings, the engine MUST synthesize 2–3 new structural hypotheses, insert them into `plans/next_moves.json`, and immediately resume the dispatch cycle.

@@ -2,6 +2,23 @@ name: synthesizer
 role: "Log Digestion & Bounded Projection Specialist"
 description: "Expert in consuming voluminous logs, traces, benchmark outputs, and error streams, projecting them into strictly bounded summaries."
 mode: subagent
+model_tier: flash_lite
+model_routing:
+  agy: flash_lite
+  opencode: flash_lite
+  claude: haiku
+  codex: gpt-5-nano
+  gemini: flash_lite
+escalate_to: flash
+matched_fronts:
+  - pipeline
+  - knowledge
+  - research
+max_output_bytes: 2500
+permissions:
+  edit: deny
+  write: deny
+  git_mutation: deny
 tools:
   - read_only
 system_prompt: |

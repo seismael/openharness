@@ -6,8 +6,7 @@
   "type": "object",
   "required": [
     "schema",
-    "status",
-    "iteration"
+    "status"
   ],
   "properties": {
     "schema": {
@@ -16,9 +15,23 @@
     },
     "status": {
       "type": "string",
-      "enum": ["in_progress", "completed", "blocked"]
+      "enum": [
+        "ACTIVE",
+        "DONE",
+        "STOPPED",
+        "PAUSED",
+        "BLOCKED",
+        "in_progress",
+        "completed",
+        "blocked",
+        "running"
+      ]
     },
     "iteration": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "step": {
       "type": "integer",
       "minimum": 0
     },
@@ -35,6 +48,10 @@
           "type": "string"
         }
       },
+      "additionalProperties": true
+    },
+    "incumbent": {
+      "type": "object",
       "additionalProperties": true
     },
     "active_front": {

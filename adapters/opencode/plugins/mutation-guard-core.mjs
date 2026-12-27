@@ -158,3 +158,36 @@ export function resolveAnchor(fileText, oldString, newString) {
         : "the anchor is absent from the current bytes",
   };
 }
+
+const LONG_SLEEP_RE =
+  /(?:^|[;&|\n])\s*(?:Start-Sleep(?:\s+-s(?:econds)?)?\s+(\d+)|sleep\s+(\d+(?:\.\d+)?)([smh]?))(?:\s|$|[;&|\n])/gi;
+
+/**
+ * Block long synchronous sleeps (>= 60s) that stall autonomous sessions.
+ * Short waits (< 60s) are permitted.
+ */
+export function checkShellCommand(command) {
+  if (typeof command !== "string" || !command) return { action: "ok" };
+  LONG_SLEEP_RE.lastIndex = 0;
+  let match;
+  while ((match = LONG_SLEEP_RE.exec(command)) !== null) {
+    let seconds = 0;
+    if (match[1]) {
+      seconds = Number(match[1]);
+    } else if (match[2]) {
+      const val = Number(match[2]);
+      const unit = (match[3] || "s").toLowerCase();
+      seconds = unit === "h" ? val * 3600 : unit === "m" ? val * 60 : val;
+    }
+    if (seconds >= 60) {
+      return {
+        action: "block",
+        seconds,
+        message:
+          `blocking synchronous sleep (${seconds}s >= 60s) stalls the session; ` +
+          "launch long jobs detached with a timeout/log file and work on an independent front or subagent instead",
+      };
+    }
+  }
+  return { action: "ok" };
+}

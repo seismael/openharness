@@ -286,7 +286,7 @@ def run(args: argparse.Namespace) -> int:
             actual = build_lock(
                 manifest,
                 args.manifest,
-                {"requirements": args.requirements, "cases": args.cases},
+                {"policy": args.policy, "requirements": args.requirements, "cases": args.cases},
                 measured=(audit_receipt, file_stats),
             )
             changes = compare(locked, actual)

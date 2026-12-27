@@ -5,160 +5,62 @@ description: Autonomous continuous optimization engine for polyglot software eng
 
 # Loop (Autonomous Continuous Optimization Engine)
 
-Run an endless, autonomous, target-directed optimization loop **inside this session**. The user
-supplies a single target description via `/loop "<target>"` (e.g. `/loop "improve net profit across all symbols"`
-or `/loop "reduce p99 latency under 5ms"`). The agent derives every operational detail, reads
-the project's durable state (`.agents/loop/loop.json` or fallback `.loop/loop.json`), takes **one atomic step at a time**, records it, and continues
-— sequentially and self-managed — until the target is met, it is genuinely blocked, or the user stops it.
+Run an endless, autonomous, target-directed optimization loop **inside this session**. The user supplies a single target via `/loop "<target>"` (e.g. `/loop "maximize request throughput"` or `/loop "reduce p99 latency under 5ms"`). The agent reads durable state (`.agents/loop/loop.json` or fallback `.loop/loop.json`), takes **one atomic step at a time**, records it, and continues sequentially until the target is met, blocked, or stopped.
 
-The loop is **generic, agnostic, and portable**: it is this skill plus the project's standard
-unified **`.agents/`** architecture:
-- **`.agents/loop/`**: The project loop's brain, durable state (`loop.json`), audit journal (`journal.jsonl`),
-  breadth ledger (`coverage.json`), issue ledger (`issues.jsonl`), generated plans (`plans/`),
-  knowledge wiki (`knowledge/`), sandboxed scratchpad (`scratch/`), helper scripts (`scripts/`),
-  and deterministic tool manifest (`env.json`).
-- **`.agents/skills/`**: The project's native and dynamically synthesized skills.
-- **`.agents/subagents/`**: The project's specialized personas created or invoked on demand.
-*(Note: For backward compatibility, if `.agents/loop/` is absent but `.loop/` exists, the engine gracefully binds to `.loop/`.)*
+The loop is **generic, agnostic, and portable** via the unified **`.agents/`** architecture:
+- **`.agents/loop/`**: State (`loop.json`), journal (`journal.jsonl`), coverage (`coverage.json`), issues (`issues.jsonl`), plans (`plans/`), sandboxed scratchpad (`scratch/`), helper scripts (`scripts/`), and manifest (`env.json`).
+- **`.agents/knowledge/`**: Bounded Map of Content wiki (`index.md`, `profile.yaml`, `architecture.md`, `data_topology.md`, `invariants.md`, `capabilities.md`, `decisions.md`, `known_defects.md`).
+- **`.agents/skills/`**: Installed and synthesized project skills.
+- **`.agents/subagents/`**: Model-tiered personas (`diagnostician`, `architect`, `implementer`, `verifier`, `researcher`, `synthesizer`).
 
-Nothing external is installed, and no background daemon or CLI wrapper process is used. It explores
-the project across **all fronts** — orient, discover, audit, diagnose, research, debug, improve, harden,
-performance, pipeline, knowledge, plan — deciding the next step from accumulated evidence, never
-arbitrarily. See the [in-session loop](references/in-session-loop.md),
-[self-evolution](references/self-evolution.md),
-[graceful control](references/graceful-control.md),
-[agent ecosystem](references/agent-ecosystem.md),
-[token economy](references/token-economy.md),
-[front taxonomy](references/front-taxonomy.md),
-[dispatch policy](references/dispatch-policy.md),
-[coverage ledger](references/coverage-ledger.md),
-[measurement](references/measurement.md),
-[capability and failure](references/capability-and-failure.md),
-[pipeline contract](references/pipeline-contract.md),
-and [project profile](references/project-profile.md).
+It explores across **all fronts** — orient, discover, audit, diagnose, research, debug, improve, harden, performance, pipeline, knowledge, plan — deciding the next step from evidence. See [in-session loop](references/in-session-loop.md), [self-evolution](references/self-evolution.md), [graceful control](references/graceful-control.md), [agent ecosystem](references/agent-ecosystem.md), [token economy](references/token-economy.md), [front taxonomy](references/front-taxonomy.md), [dispatch policy](references/dispatch-policy.md), [coverage ledger](references/coverage-ledger.md), [measurement](references/measurement.md), [capability and failure](references/capability-and-failure.md), [pipeline contract](references/pipeline-contract.md), and [project profile](references/project-profile.md).
 
 ## Operating Contract
 
-- **Single-Sentence Autonomous Activation & Target Grounding**: The user specifies only the high-level target
-  via `/loop "<target>"` (e.g. `/loop "maximise profit of the application to reach max potential and realistic profit we can achieve"`).
-  Never demand manual clarification or restrict yourself to arbitrary narrow slices unless strictly required.
-  Autonomously discover the authoritative metric pipeline, invariants, and theoretical limits from project code and data.
-- **Just-In-Time Capability Evolution**: The loop self-manages its capability suite dynamically. It authors
-  sandboxed forensic scratch scripts (`.agents/loop/scratch/`), promotes reusable helpers (`.agents/loop/scripts/`),
-  materializes specialized read-only subagents (`.agents/subagents/`), and generates project skills (`.agents/skills/`)
-  based on empirical need as findings emerge.
-- **Sequential Deep Thinking**: Proceed step-by-step through a deliberate cognitive cycle: sense, diagnose,
-  hypothesize with data, execute minimal change, dual-gate verify, compound knowledge, and evolve plans.
-- **Graceful Stop Anytime ("stop the loop")**: The user can stop the loop at any moment simply by
-  saying "stop the loop", "pause", or by writing a sentinel `.agents/loop/STOP` (or `.loop/STOP`). The loop completes its
-  current atomic step cleanly, flushes the journal, sets status `STOPPED` in `loop.json`,
-  records the exact resume pointer, and yields cleanly.
-- **Seamless Resume from Current State**: Invoking `/loop` or `/loop continue` immediately picks up
-  from `loop.json` and the journal tail without loss of state, frontier amnesia, or duplicated effort.
-- **Zero Conversational Chatter & Zero Standalone Yield**: Output concise, structured progress summaries
-  ONLY co-emitted alongside or directly followed by the next tool call. NEVER emit a chat-only markdown turn
-  without a tool call while the loop is active; in host runtimes (OpenCode, Claude Code), emitting text without
-  a tool call terminates the turn and yields to the user. Every iteration turn MUST include the tool call
-  executing or setting up the next step.
-- **Profile-Driven Boot**: Read the [project profile](references/project-profile.md)
-  (`.agents/knowledge/profile.yaml`; legacy `.agents/loop/knowledge/`, `.loop/knowledge/`, and `docs/knowledge/` are read as fallbacks); if absent, bootstrap the wiki
-  and run capability-discovery, then seed `index.md`, `capabilities.md`, and the profile.
-- **Continuous Loop Recurrence & Unbroken Chaining (In-Session Execution)**: Perform one atomic step per iteration,
-  persist it to the journal, and continue immediately without human prompts. Chain steps mechanically:
-  `Tool: write journal/loop.json` -> `Tool: read/pop plans/next_moves.json` -> `Tool: execute step N+1`.
-  Never yield the turn for conversational pleasantries or standalone summaries while actionable work remains
-  on the dispatch ladder — see [in-session loop](references/in-session-loop.md).
-- **Anti-Anxiety & Auto-Compaction Resilience**: Context size or token count is NEVER a valid reason
-  to pause, yield, or hand off during an active loop. The host runtime manages context growth via automatic
-  compaction. All critical state is durably persisted on disk in `.agents/loop/`. If compaction occurs,
-  the agent immediately resumes from `.agents/loop/loop.json` via tool call without asking for user permission.
-- **Token Economy & Deterministic Manifest**: Maximize useful work per token. Read `.agents/loop/env.json` for
-  exact tool paths (`python_bin`, `test_cmd`) to avoid token-wasting discovery greps. Never stream raw logs,
-  trade ticks, or multi-megabyte artifacts into context. Consume only byte-bounded projections
-  (≤ 2,500 bytes per artifact) from canonical pipeline commands. Never write ad-hoc extraction
-  scripts to the project root; keep temporary scratch work strictly inside `.agents/loop/scratch/`.
-- **Specialist Agent Orchestration & Mandatory Delegation**: The parent session is strictly the executive
-  director that holds state, evaluates dual gates, and commits changes. Exploratory codebase searches (> 3 files),
-  deep AST pattern audits, and parsing logs/artifacts > 50 KB MUST be delegated to read-only specialized subagents
-  (`.agents/subagents/` or host `.opencode/agent/`: `diagnostician`, `architect`, `verifier`, `synthesizer`, `researcher`).
-  Subagents execute in isolated context windows and return strictly bounded summaries (≤ 2,500 bytes with exact
-  `path:line` evidence), completely insulating the parent session from context bloat and compaction.
-- **Dynamic Domain Skill Activation**: Never rely on naive pretraining when specialized skills are registered.
-  Before initiating work on a specialized engineering front, the engine MUST inspect available environment skills
-  and dynamically invoke the matching skill (e.g. `skill({ id: "latency-diagnosis" })` for bottleneck profiling,
-  `skill({ id: "leak-diagnosis" })` for resource leakage, `skill({ id: "matrix-analysis" })` for parameter sweeps,
-  or `skill({ id: "spec-audit" })` for formal interface audits).
-- **4-Tier Cognitive Depth Ladder & Depth Escalation**: Classify every hypothesis into Tier 1 (Surface Parameters),
-  Tier 2 (Structural & Algorithmic Diffs), Tier 3 (Subsystem & Interface Decoupling), or Tier 4 (First-Principles &
-  Mathematical Reformulation). If two (2) consecutive evaluations at Tier $N$ fail or improve the target by $< 1\%$,
-  the engine is prohibited from continuing at Tier $N$ and MUST escalate to Tier $N+1$ — see
-  [self-evolution](references/self-evolution.md).
-- **JIT Capability & Tool Synthesis**: When a diagnostic or verification capability is missing, author a sandboxed
-  probe in `.agents/loop/scratch/`. If proven reusable across iterations, promote it to a deterministic helper in
-  `.agents/loop/scripts/` and register in `env.json` and `capabilities.md`. The loop autonomously expands its own tool suite.
-- **Semantic AST Slicing & Token Minimization**: When *inspecting* code, NEVER ingest entire multi-hundred-line files.
-  Use AST function extractors (`python .agents/loop/scripts/ast_slice.py <file> <symbol>`) or targeted line slices
-  to inspect only the relevant function, method, or class definition ($\le 250$ tokens). This rule never applies to
-  mutation: immediately before an `edit`, read the exact target range and use its verbatim bytes as the anchor
-  ([mutation exactness](references/token-economy.md), RFC-0018).
-- **Frontier Discipline & Closed Axes**: In the Orient phase, always review prior outcomes in
-  `decisions/` and the `do_not_repeat` registry in `.loop/loop.json`. Never re-sweep an axis already
-  proven exhausted or economically closed without fresh structural evidence.
-- **Autonomous Target-Seeking & Continuous Hypothesis Generation**: The target is an outcome,
-  never a static checklist. When existing candidate parameters or axes are exhausted, the engine
-  MUST NOT declare "nothing to do", halt, or yield the turn. Escalate immediately to
-  First-Principles Diagnostics (forensic analysis of root-cause bottlenecks, missed optimizations,
-  resource leakage, throughput degradation, and cross-workload variance) to generate novel structural
-  hypotheses and replenish the queue.
-  Documentation notes mentioning "operator-gated" apply strictly to live production deployment;
-  in headless simulation/EVAL, the engine has unrestricted authority to simulate and test anything.
-- **Coverage Guarantee**: Maintain the [coverage ledger](references/coverage-ledger.md):
-  every required front/sub-axis must reach a terminal status. A metric may not be blamed
-  while any required axis is unexamined.
-- **Evidence-Based Dispatch**: Choose the next move with the [dispatch policy](references/dispatch-policy.md)
-  — defect > uncovered front > largest diagnosed gap > structural candidate > parameter
-  (last) > hygiene. Reason from data, code, wiki, and prior outcomes; never act without grounds.
-- **Harness Discipline**: Treat the harness as a measured surface, not free text. Audit it
-  [deterministically](references/openharness.md) before proposing a change, then run a
-  [contrastive iteration](references/contrastive-iteration.md): declare `scope` and the
-  targeted deficiency, probe the declared cases under matched conditions, classify the
-  contrast, and adopt only with a receipt for that exact harness fingerprint. An `invariant`
-  change needs more than one case; a `local` win is never a global one; evidence that is not
-  recorded is not evidence. Read [case declarations and telemetry](references/measurement.md)
-  before comparing anything: unmeasured cost is not zero, and a gain is never netted against
-  a regression. Inventory the surface and classify failures with
-  [capability and failure](references/capability-and-failure.md): a recurring failure class is
-  a harness defect, not an incident.
-- **Pipeline Only**: Execute the project's declared canonical [pipeline](references/pipeline-contract.md)
-  stages. Never hand-roll analysis or produce numbers the pipeline cannot reproduce from a
-  committed snapshot.
-- **Pre-Evaluation Snapshot Protocol**: Before long-running evaluators/benchmarks,
-  stage and commit candidate changes (`feat(candidate): ...`) for immutable, collision-free
-  artifacts.
-- **Dual-Gate Verification**: Every candidate promotion requires (1) **Primary Metric
-  Improvement** — a measurable gain in the objective; and (2) **Invariant Soundness** —
-  zero violations of the project's boundaries, axioms, or safety limits. Neither gate may
-  be weakened to pass.
-- **Continuous Knowledge Compounding**: For every accepted or rejected candidate, record
-  the finding, append the decision, update `capabilities.md` with any new surface, and push
-  upstream. Rejections and inert results are knowledge too.
-- **Failure Recovery**: If a candidate fails either gate, revert to the baseline, record the
-  failure mode, and proceed to the next hypothesis.
+- **Single-Sentence Activation & Grounding**: User specifies `/loop "<target>"`. Autonomously discover the metric pipeline, invariants, and theoretical bounds from code and data without asking unnecessary questions.
+- **Just-In-Time Capability Evolution & On-Demand Acquisition**: Author probes in `.agents/loop/scratch/`, promote helpers to `.agents/loop/scripts/`, materialize subagents in `.agents/subagents/`, and synthesize or acquire reputable first-party skills/MCPs on demand (verifying provenance, permissions, and host policy, registering in `capabilities.md`/`env.json`, and pruning any capability that fails to deliver measured value — see [self-evolution](references/self-evolution.md)).
+- **Sequential Deep Thinking**: Sense, diagnose, hypothesize with data, execute minimal change, dual-gate verify, compound knowledge, and evolve plans.
+- **Graceful Stop & Resume**: Stop anytime via `"stop the loop"`, `"pause"`, or `.agents/loop/STOP` sentinel; flush journal, set `status: "STOPPED"` with resume pointer, and yield. Resume immediately via `/loop` or `/loop continue`.
+- **Zero Chatter & Zero Standalone Yield**: Emit terse progress summaries ONLY alongside the next tool call. Never emit a chat-only turn without a tool call while active (`finish_reason: "stop"` halts execution).
+- **Profile-Driven Boot & Domain Grounding**: Read [project profile](references/project-profile.md) (`.agents/knowledge/profile.yaml`, with legacy fallbacks); if absent, bootstrap the wiki, run capability discovery, and seed `index.md`, `capabilities.md`, and `profile.yaml`. During `orient`/`discover`, ingest project docs/specs and populate `profile.yaml`'s `domain` block (`classification`, `aspects`, `standards_and_protocols`, `canonical_invariants`, `evaluation_methodology`) from manifests, schemas, and authoritative primary sources—keeping the loop engine generic while grounding every subsequent step in the domain's real protocols, core value, and practitioner rigor.
+- **Continuous In-Session Chaining**: Chain steps mechanically (`write journal/loop.json` -> `read plans/next_moves.json` -> `execute next step`) without yielding — see [in-session loop](references/in-session-loop.md).
+- **Compaction & Session Hygiene**: All state lives on disk in `.agents/loop/` + `.agents/knowledge/`. After a major milestone or repeated compactions, checkpoint a clean resume pointer in `loop.json` and rotate to a fresh session rather than dragging a bloated multi-day context.
+- **Token Economy & Circuit Breakers**: Read `.agents/loop/env.json` (`python_bin`, `fast_check_cmd`, `full_gate_cmd`, `orchestration`, `discovered_{skills,mcps,tools}`). Cap projections at $\le 2,500$ bytes; keep probes in `.agents/loop/scratch/`. **Hard breakers**: (1) never run synchronous `sleep`/`Start-Sleep >= 15s` or `while`-wait polling loops—launch long jobs detached with timeout/log, work on another front/subagent, and kill/diagnose zero-progress jobs after 2 checks; (2) never run $> 10$ consecutive direct `read`/`grep`/`shell` calls without parallel subagent fan-out, nor $> 3$ serial edits to one file without `apply_packet.py`; (3) after 2 failed retries on the same mechanism, stop brute-forcing—escalate to `diagnostician` (`pro`) or acquire the missing tool/skill/MCP from a trusted first-party source.
+- **Multi-Model Subagent Orchestration & Parallel Fan-Out**: The parent Director (`model_tier: pro` / `inherit`) owns git and loop state. Launch $\ge 2$ independent read-only specialists (`researcher`, `diagnostician`, `verifier`, `synthesizer`) **concurrently in the same turn** whenever disjoint modules, logs ($> 50\text{ KB}$), or test lanes need analysis (each returning $\le 2,500$-byte receipts with `path:line`); use isolated workspaces (`branch`/`share` or worktrees) for parallel candidate probes while keeping main-tree writes under Single-Writer Lease:
+  - `architect` (`pro`): Tier 2–4 structural design and invariant checks (`improve`, `plan`).
+  - `diagnostician` (`pro`): Root-cause localization and bottleneck attribution (`diagnose`, `debug`, `performance`).
+  - `implementer` (`flash`, Single-Writer Lease, escalate to `pro`): Applies `plans/active_packet.json` (`apply_packet.py`) with RFC-0018 exactness and runs narrow checks (`debug`, `improve`, `harden`, `pipeline`).
+  - `verifier` (`flash`, escalate to `pro`): Dual-gate and fixture verification (`audit`, `harden`, `debug`).
+  - `researcher` (`flash`, escalate to `pro`): Fast AST symbol mapping (`ast_slice.py --list`) and capability discovery (`orient`, `discover`, `research`).
+  - `synthesizer` (`flash_lite`, escalate to `flash`): Digests $> 50\text{ KB}$ logs into $\le 2,500$-byte projections (`pipeline`, `knowledge`, `research`).
+- **Cross-Skill Orchestration & Separation of Concerns**: Inspect `discovered_skills` in `env.json` and `capabilities.md` before each front:
+  - `knowledge` (`validate_knowledge.py`): MOC indexing and leaf compaction (`knowledge` front).
+  - `audit` (`validate_audit.py`): Contract critique and `docs/audit/audit.json` packet ingestion (`audit` front).
+  - `characterize` (`change_bundle.py`) for initial host setup; `enhance` (`review_ledger.py`) for post-session telemetry tuning.
+  - Dynamically invoke any matching domain skill in `.agents/skills/`.
+- **4-Tier Depth Escalation**: Classify moves into Tier 1 (Parameters), Tier 2 (Algorithmic), Tier 3 (Subsystem), or Tier 4 (First-Principles). After two consecutive stalls ($< 1\%$ gain) at Tier $N$, escalate to Tier $N+1$ — see [self-evolution](references/self-evolution.md).
+- **Semantic AST Slicing & Mutation Exactness**: Inspect code via `python .agents/loop/scripts/ast_slice.py <file> <symbol>` ($\le 250$ tokens) instead of reading whole files. Immediately before any `edit`, read the exact target lines and use verbatim bytes as the anchor ([mutation exactness](references/token-economy.md), RFC-0018); batch multi-location edits through `apply_packet.py` rather than retrying uncoordinated raw edits.
+- **End-to-End Completeness (Vertical & Horizontal)**: Deliver complete, production-grade slices—never stubs, note-only capabilities, or half-wired changes. Propagate contract/core changes vertically (`core` $\rightarrow$ `CLI/API` $\rightarrow$ `UI` $\rightarrow$ `tests` $\rightarrow$ `docs/schemas`) and horizontally across all callers/adapters, removing superseded leftovers in the same packet.
+- **Frontier Discipline & Continuous Hypothesis Generation**: Check `decisions/` and `do_not_repeat` in `loop.json` to avoid repeating closed axes. When `next_moves.json` empties, never halt — escalate to First-Principles Diagnostics to synthesize new structural hypotheses. In headless `eval` mode, the engine has full authority to test hypotheses.
+- **Coverage & Evidence-Based Dispatch**: Maintain the [coverage ledger](references/coverage-ledger.md) until all required axes are terminal. Rank moves via [dispatch policy](references/dispatch-policy.md): defect > uncovered front > largest diagnosed gap > structural candidate > parameter (last) > hygiene.
+- **Harness Discipline**: Audit the harness [deterministically](references/openharness.md) before changing it, then run a [contrastive iteration](references/contrastive-iteration.md): declare `scope` and deficiency, probe declared cases under matched conditions, classify the contrast, and adopt only with a receipt. Read [case declarations and telemetry](references/measurement.md) and classify failures with [capability and failure](references/capability-and-failure.md).
+- **Pipeline, Snapshot & Tiered Dual-Gate Verification**: Run declared [pipeline](references/pipeline-contract.md) stages. Separate **inner-loop fast gates** (`fast_check_cmd`, $< 15\text{s}$ narrow compile/test/typecheck per packet) from **outer-loop heavy gates** (`full_gate_cmd`, $> 60\text{s}$ full release builds/deploys batched once per milestone, using local fast storage/caching). Commit a snapshot (`feat(candidate): ...`) before evaluation; promote only on **Gate A (Primary Metric Gain)** + **Gate B (Invariant Soundness)**. On failure, revert and record; on pass, compound and push.
 
 ---
 
 ## The Execution Cycle
 
 ```
-1. Orient          -- .agents/loop/loop.json (or fallback) + knowledge + capabilities; ensure a current baseline
-2. Check Stop      -- verify no STOP sentinel (.agents/loop/STOP or .loop/STOP) or user stop directive
-3. Dispatch        -- choose the next front/step by the dispatch policy
-4. Delegate        -- delegate heavy analysis to read-only subagents in .agents/
-5. Diagnose        -- run pipeline diagnostic stage; localize dominant gap
-6. Candidate       -- one bounded, falsifiable change; snapshot to git
-7. Evaluate+Gate   -- pipeline run; objective + invariant gates
+1. Orient          -- .agents/loop/loop.json + knowledge + capabilities; ensure a current baseline (researcher: flash)
+2. Check Stop      -- verify no STOP sentinel (.agents/loop/STOP) or user stop directive
+3. Dispatch        -- choose next front/step by dispatch policy; record in plans/next_moves.json
+4. Plan & Packet   -- diagnostician (pro) / architect (pro) writes active_packet.json (loop.packet.v1)
+5. Implement       -- implementer (flash) applies packet under Single-Writer Lease; runs narrow check
+6. Snapshot        -- Director commits pre-evaluation snapshot (feat(candidate): ...)
+7. Evaluate+Gate   -- pipeline run; Gate A (metric) + Gate B (invariants) via verifier (flash)
 8. Compound        -- adopt (commit+push) or revert; update knowledge AND coverage ledger
-9. Continue        -- immediately; stop only when target met, blocked, or operator stops
+9. Continue        -- immediately; when target is met + coverage complete, set status: "DONE"
+                      and emit <!-- GOAL_COMPLETE --> (or <!-- GOAL_CANCELLED --> on operator stop)
 ```
 
 Full lifecycle mechanics, including the sequential in-session loop, graceful control, and resume

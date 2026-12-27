@@ -62,7 +62,7 @@ Target Directive ──► Orient ──► Audit/Diagnose ──► Minimal Can
 - Refactor and run code review.
 
 While effective for standard CRUD applications, TDD is insufficient for complex systems:
-- An algorithmic change in a quantitative model can pass unit tests while degrading net PnL across market regimes.
+- An algorithmic change in an optimization model can pass unit tests while degrading tail latency under bursty workloads.
 - A database indexing change can speed up a read query while introducing memory bloat or deadlocks under concurrency.
 
 OHP introduces the **Dual-Gate Safety Contract**:
@@ -71,10 +71,10 @@ $$\text{Accept}(S_{\text{candidate}}) \iff \left( M(S_{\text{candidate}}) \succ 
 2. **Dual Verification:** The candidate must demonstrate primary metric improvement AND maintain 100% green pass rates across all invariant suites.
 3. **Automated Rollback:** If either gate fails, the engine restores the recorded champion commit (`git reset --hard "<champion-sha>"`), records the failure receipt in `decisions/D-xxx.md`, and logs the attempt in `journal.jsonl`. The agent never repeats a failed hypothesis.
 
-### 3.3 Token Economics & Production Viability
+### 3.3 Token Efficiency & Production Viability
 Under `superpowers`, terminal commands stream raw output into the LLM context. Running `cargo test`, `pytest`, or compilation commands adds 5,000–30,000 tokens of noisy output per turn. Within 20–30 turns, the context window saturates, triggering lossy compaction and costing $15–$50 per developer session.
 
-OHP achieves industrial economic viability through three mechanisms:
+OHP achieves industrial cost-efficiency and token viability through three mechanisms:
 1. **Output Projection Wrapping:** Commands suppress raw terminal output (`command | Out-Null` or `> /dev/null`) and extract only single-line scalar JSON receipts (`{"p99_latency_ms": 8.42, "tests": 1280}`). Feedback is bounded to ~150–250 tokens per turn.
 2. **Context Prefix Invariance:** System instructions, repository topology, and declarative configurations remain byte-identical at the context head, so a host that implements prompt caching can reuse the prefix. Hit rates are host-reported, not a protocol measurement.
 3. **Bounded Observation:** Each turn returns a scalar receipt rather than streamed logs. The protocol does not assert a per-session cost; cost depends on provider pricing and the workload.

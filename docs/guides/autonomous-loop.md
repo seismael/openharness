@@ -57,7 +57,10 @@ The loop can be stopped gracefully at any moment simply by saying "stop the loop
 In Antigravity CLI (`agy`) or Antigravity IDE:
 
 1. **Skill Installation**:
-   Ensure `skills/loop`, `skills/audit`, and `skills/knowledge` are linked or placed in `~/.gemini/antigravity-cli/skills/` or `.agents/skills/`.
+   Install all 5 native skills (`loop`, `audit`, `characterize`, `enhance`, `knowledge`) with one command:
+   ```bash
+   python tools/install_skill.py --all --host agy
+   ```
 2. **Autonomous Loop Activation (`/loop "<target>"`):**
    Launch with the `/loop` slash command and target description for continuous, non-stop autonomous execution:
    ```
@@ -66,7 +69,7 @@ In Antigravity CLI (`agy`) or Antigravity IDE:
    *(Note: This uses the specialized in-session `/loop` skill, cleanly separated from Antigravity's native `/goal` command to prevent any behavioral or naming collisions.)*
    
    The agent autonomously:
-   1. Reads `.agents/knowledge/index.md` and `profile.yaml` to orient paths, metrics, and closed frontiers.
+   1. Reads `.agents/knowledge/index.md`, `profile.yaml`, and `.agents/loop/env.json` (`model_routing` and `discovered_skills`) to orient paths, metrics, and closed frontiers.
    2. Follows the dispatch priority ladder (defect > uncovered front > diagnosed gap > mechanism).
    3. Consumes only byte-bounded projections (<= 2500 bytes per artifact); never writes ad-hoc extraction scripts.
    4. Formulates minimal falsifiable candidates, committing working tree before evaluating.
@@ -74,7 +77,7 @@ In Antigravity CLI (`agy`) or Antigravity IDE:
    6. Records findings in `.agents/knowledge/decisions/`, updates `.agents/loop/coverage.json` and `loop.json`, and recurs immediately without conversational chatter.
 3. **Native Execution Features**:
    - The agent operates continuously under `/loop` until completion criteria are met or genuinely blocked.
-   - The agent uses `invoke_subagent` to delegate raw artifact digestion and multi-file exploration to read-only subagents, consuming only compact summaries (<= 2500 bytes).
+   - The agent uses `invoke_subagent` with model-tiered routing (`Model="pro"` for `architect`/`diagnostician`, `Model="flash"` for `verifier`/`researcher`, `Model="flash_lite"` for `synthesizer`) to delegate raw artifact digestion and multi-file exploration to read-only subagents, consuming only compact summaries (<= 2500 bytes).
    - The agent maintains absolute token frugality and zero conversational chatter.
 
 ---
@@ -83,20 +86,18 @@ In Antigravity CLI (`agy`) or Antigravity IDE:
 
 In OpenCode:
 
-1. **Skill Configuration**:
-   Place or symlink `openharness/skills/` into your OpenCode skills directory (e.g. `~/.config/opencode/skills/` or repository root `.opencode/`).
+1. **Skill & Subagent Configuration**:
+   Install all 5 skills and the native OpenCode adapter (`/loop`, `/openharness`, and `harness-editor` + specialist subagents):
+   ```bash
+   python tools/install_skill.py --all --host opencode
+   python tools/install_harness.py --to . --host opencode
+   ```
 2. **Initial Prompt**:
    ```
-   Run the autonomous optimization loop for this project:
-   - Refer to skills/loop/SKILL.md for the 5-stage protocol.
-   - Use .agents/knowledge/ for repository facts, data topology, and invariants.
-   - Always commit candidate changes before running background evaluations.
-   - Verify both primary metric gain and invariant test passes.
-   - Append receipts to .agents/loop/journal.jsonl and update decisions in .agents/knowledge/.
-   - Push verified improvements to origin/main.
+   /loop "Achieve the target objective in .agents/knowledge/profile.yaml while upholding all repository invariants."
    ```
 3. **Tips for OpenCode**:
-   - Remind the model to stay token-frugal and not output conversational pleasantries.
+   - The `/loop` command automatically activates `skills/loop/SKILL.md` and delegates exploration to `.opencode/agents/{diagnostician,architect,verifier,researcher,synthesizer}.md`.
    - Ensure OpenCode's terminal permissions allow running git commits and tests.
 
 ---
@@ -105,13 +106,15 @@ In OpenCode:
 
 In Claude Code (`claude` CLI):
 
-1. **Skill Configuration**:
-   Copy or link `skills/audit` and `skills/knowledge` into `.claude/skills/` or reference them directly in `CLAUDE.md`.
+1. **Skill & Subagent Configuration**:
+   Install all 5 skills and scaffold `.claude/agents/`:
+   ```bash
+   python tools/install_skill.py --all --host claude
+   python skills/loop/scripts/init_loop.py --target-dir . --host claude
+   ```
 2. **Initial Prompt**:
    ```
-   Start the autonomous optimization cycle following skills/loop/SKILL.md.
-   Begin by checking .agents/knowledge/index.md, run the baseline evaluation, and identify the top opportunity gap.
-   Ensure every candidate is committed before running evaluations, tests pass, and knowledge leaves are updated.
+   /loop "Start the autonomous optimization cycle following skills/loop/SKILL.md. Check .agents/knowledge/index.md, run the baseline evaluation, and close the dominant opportunity gap."
    ```
 3. **Tips for Claude Code**:
    - Instruct Claude Code to keep individual terminal outputs bounded (`head -n 50` or using structured JSON).
@@ -124,10 +127,13 @@ In Claude Code (`claude` CLI):
 In OpenAI Codex CLI:
 
 1. **Skill Configuration**:
-   Install via `python tools/install_skill.py --skill audit --to ~/.codex/skills/audit`.
+   Install all 5 skills via:
+   ```bash
+   python tools/install_skill.py --all --host codex
+   ```
 2. **Command / Prompt**:
    ```
-   $audit Run the autonomous optimization loop following skills/loop/SKILL.md.
+   $loop Run the autonomous optimization loop following skills/loop/SKILL.md.
    Focus on maximizing the target objective while strictly upholding project invariants.
    Commit working tree before each evaluation run and document all accepted findings.
    ```

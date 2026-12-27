@@ -3,7 +3,7 @@
 import assert from "node:assert/strict"
 import test from "node:test"
 
-import { nearestHunk, resolveAnchor, tokenize } from "./mutation-guard-core.mjs"
+import { checkShellCommand, nearestHunk, resolveAnchor, tokenize } from "./mutation-guard-core.mjs"
 
 test("tokenize keeps original ranges", () => {
   const { tokens, ranges } = tokenize("a  b\nc")
@@ -89,4 +89,13 @@ test("empty anchor is a no-op", () => {
 test("an identifier substring is never healed", () => {
   const verdict = resolveAnchor("const max = 1\n", "ax =1", "const max = 2\n")
   assert.equal(verdict.action, "fail")
+})
+
+test("checkShellCommand blocks synchronous sleeps >= 60s and allows short waits", () => {
+  assert.equal(checkShellCommand("Start-Sleep -Seconds 900; echo hi").action, "block")
+  assert.equal(checkShellCommand("sleep 120 && ls").action, "block")
+  assert.equal(checkShellCommand("sleep 2m").action, "block")
+  assert.equal(checkShellCommand("Start-Sleep -Seconds 5; curl localhost").action, "ok")
+  assert.equal(checkShellCommand("sleep 10").action, "ok")
+  assert.equal(checkShellCommand("pytest -q").action, "ok")
 })

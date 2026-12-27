@@ -69,6 +69,8 @@ def validate_loop(project_dir: Path) -> list[str]:
             for key in ["target", "status"]:
                 if key not in data:
                     errors.append(f"{loop_dir.name}/loop.json missing required key: '{key}'")
+            if "schema" in data and data["schema"] != "loop.v1":
+                errors.append(f"{loop_dir.name}/loop.json invalid schema: {data['schema']}")
             status_val = data.get("status", "")
             valid_statuses = {
                 "ACTIVE",
@@ -79,6 +81,7 @@ def validate_loop(project_dir: Path) -> list[str]:
                 "in_progress",
                 "completed",
                 "blocked",
+                "running",
             }
             if status_val not in valid_statuses:
                 errors.append(f"{loop_dir.name}/loop.json invalid status: {status_val}")
@@ -148,7 +151,32 @@ def validate_loop(project_dir: Path) -> list[str]:
             f"Root scratch contamination detected: {p.name} must be moved to {loop_dir.name}/scratch/"
         )
 
+    # Check plans/active_packet.json if present
+    packet_file = loop_dir / "plans" / "active_packet.json"
+    if packet_file.is_file():
+        try:
+            pkt = json.loads(packet_file.read_text(encoding="utf-8"))
+            if pkt.get("schema") != "loop.packet.v1":
+                errors.append(
+                    f"{loop_dir.name}/plans/active_packet.json invalid schema: {pkt.get('schema')}"
+                )
+            for req_key in (
+                "packet_id",
+                "front",
+                "planned_by",
+                "executed_by",
+                "edits",
+                "verification_commands",
+            ):
+                if req_key not in pkt:
+                    errors.append(
+                        f"{loop_dir.name}/plans/active_packet.json missing required key: '{req_key}'"
+                    )
+        except Exception as e:
+            errors.append(f"{loop_dir.name}/plans/active_packet.json is invalid JSON: {e}")
+
     # Check .agents subagents if directory exists
+    valid_model_tiers = {"pro", "balanced", "flash", "flash_lite", "inherit"}
     if agents_dir.is_dir():
         subagents_dir = agents_dir / "subagents"
         if subagents_dir.is_dir():
@@ -157,6 +185,28 @@ def validate_loop(project_dir: Path) -> list[str]:
                     sdata = _load_yaml(sf.read_text(encoding="utf-8"))
                     if not isinstance(sdata, dict) or "name" not in sdata or "role" not in sdata:
                         errors.append(f"{sf}: subagent persona must define 'name' and 'role'")
+                        continue
+                    tier = sdata.get("model_tier")
+                    if tier is not None and str(tier) not in valid_model_tiers:
+                        errors.append(
+                            f"{sf}: invalid model_tier '{tier}' (expected one of {sorted(valid_model_tiers)})"
+                        )
+                    max_bytes = sdata.get("max_output_bytes")
+                    if max_bytes is not None:
+                        try:
+                            if int(max_bytes) > 2500 or int(max_bytes) <= 0:
+                                errors.append(
+                                    f"{sf}: max_output_bytes must be between 1 and 2500 (got {max_bytes})"
+                                )
+                        except (TypeError, ValueError):
+                            errors.append(f"{sf}: max_output_bytes must be an integer <= 2500")
+                    lease = sdata.get("write_lease")
+                    if lease == "full":
+                        errors.append(f"{sf}: subagent persona must not declare write_lease: full")
+                    elif lease == "packet_only" and sf.stem != "implementer":
+                        errors.append(
+                            f"{sf}: only implementer may declare write_lease: packet_only"
+                        )
                 except Exception as e:
                     errors.append(f"{sf}: invalid YAML: {e}")
 

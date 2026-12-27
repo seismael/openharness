@@ -8,6 +8,13 @@ predicate: null         # optional success predicate; enables loop-completion wh
 
 modes: [eval]           # allowed run modes; never list a forbidden/production mode
 
+domain:                 # populated during orient/discover; keeps engine generic while grounding decisions in domain specifics
+  classification: "<primary domain, e.g., systems-runtime | security-operations | distributed-data | compiler-toolchain>"
+  aspects: ["<active engineering aspect(s)>"]
+  standards_and_protocols: ["<governing RFCs, schemas, specs, or compliance standards>"]
+  canonical_invariants: ["<domain-grade correctness, safety, or conservation laws>"]
+  evaluation_methodology: "<how practitioners in this domain benchmark, replay, or falsify changes>"
+
 paths:
   loop: ".agents/loop"                        # runtime state: plans, scratch, journal
   agents: ".agents"                           # native skills and on-demand subagent personas
@@ -16,7 +23,7 @@ paths:
 
 boundaries:             # the fixed safety envelope the loop never weakens
   - "deterministic, reproducible execution"
-  - "no look-ahead"
+  - "zero regressions in existing unit and integration tests"
   - "all mandatory risk/safety gates enforced"
 
 fronts:                 # coverage surface; names below are examples — use the project's own

@@ -1,110 +1,81 @@
 # Quickstart
 
-This page takes a repository from "an agent works here sometimes" to "the harness is declared, locked, measured, and gated in CI" in five commands.
+OpenHarness operates on two complementary levels:
+1. **In-Session Native Skills**: Autonomous optimization, auditing, setup, and knowledge management running directly inside your agent session (`agy`, `opencode`, `claude`, `codex`).
+2. **Deterministic Harness Engine**: An internal zero-dependency helper and CI gate that declares, locks, measures, and proves the harness surface.
 
-## 1. Install
+---
+
+## Part 1: Native In-Tool Workflow (30 Seconds)
+
+### 1. Install the 5 Skills into your AI Host
+
+Run from a cloned or downloaded copy of this repository:
 
 ```sh
-pipx install openharness
-openharness --version
+# For Google Antigravity (agy):
+python tools/install_skill.py --all --host agy
+
+# For OpenCode:
+python tools/install_skill.py --all --host opencode
+
+# For Claude Code:
+python tools/install_skill.py --all --host claude
+
+# For Codex CLI:
+python tools/install_skill.py --all --host codex
 ```
 
-`pipx` keeps the CLI isolated; `python -m pip install openharness` works too. Python 3.10 or later.
+### 2. Run Natively Inside Your Agent Session
 
-## 2. Discover the harness
+Once installed, open your coding agent in any project repository and trigger workflows using natural commands:
 
-From the repository root:
+- **Configure the Agent**: Run `/characterize` to tailor instructions, permissions, and models to your project.
+- **Maintain Knowledge**: Run `/knowledge` to build and verify a token-frugal `.agents/knowledge/` Map of Content wiki.
+- **Audit the Codebase**: Run `/audit` to identify defects, gaps, and architectural improvements with structured plan handoffs.
+- **Optimize Autonomously**: Run `/loop "maximize end-to-end throughput across all endpoints"` to start continuous iterative cycles of diagnosis, candidate snapshot, dual-gate verification, and compounding.
+- **Enhance Performance**: Run `/enhance` to review session interaction logs and refine agent efficiency.
+
+During active execution, your agent acts as the executive Director, fanning out independent read-only specialists (`diagnostician`, `architect`, `verifier`, `researcher`, `synthesizer`) in parallel and delegating packet edits to `implementer` (`flash`) under Single-Writer Lease.
+
+---
+
+## Part 2: Under the Hood & CI Gating
+
+Behind the scenes, the skills run the bundled deterministic engine (`skills/loop/scripts/openharness_cli.py`) to generate byte-bounded receipts (`≤ 2,500 bytes`) and guarantee zero drift.
+
+You can also use this engine directly for CI verification and pull-request gating:
+
+### 1. Discover the Harness Surface
 
 ```sh
 openharness init
 ```
 
-`init` looks for the surfaces a harness actually uses:
+This scans your repository for instructions (`AGENTS.md`, `CLAUDE.md`), skills, subagents, and tools, creating `harness.json` and `harness.lock`.
 
-- always-on instructions: `AGENTS.md`, `CLAUDE.md`, `GEMINI.md`, `.github/copilot-instructions.md`
-- project documentation: `README.md`
-- host rules: `.cursor/rules/*.mdc`, `.github/instructions/*.instructions.md`
-- skills: `skills/*/SKILL.md`, plus `.claude`, `.opencode`, `.agents` skill roots
-- commands and subagents under the host directories
-- scripts, MCP configuration, `policy.json`, and memory files
-
-It writes `harness.json` and `harness.lock` and prints what it found. It refuses to overwrite an existing manifest. Starting from an empty directory is a finding, not a crash.
-
-```json
-{
-  "schema": "harness.manifest.v1",
-  "name": "your-repo",
-  "root": ".",
-  "budget": { "always_on_tokens": 2000, "total_tokens": 10000 },
-  "components": [
-    { "id": "agents", "kind": "system_prompt", "paths": ["AGENTS.md"], "always_on": true },
-    { "id": "skills", "kind": "skills", "paths": ["skills/*/SKILL.md"] }
-  ]
-}
-```
-
-Budgets are generated with 25% headroom over the measured state, rounded up. Edit them down once you know what you are willing to pay for.
-
-## 3. Audit
+### 2. Audit the Harness
 
 ```sh
 openharness audit --manifest harness.json
 ```
 
-The receipt reports components, files, always-on tokens, total tokens, findings, and the fingerprint. Exit `0` means clean, `1` means findings, `2` means the manifest itself is invalid.
+Verifies component reachability, checks for dead links, and validates always-on token budgets.
 
-Findings worth fixing first:
-
-| Code | Meaning |
-| :--- | :--- |
-| `component.missing` | A declared glob matches nothing. |
-| `link.missing` | A Markdown link inside the harness points nowhere. |
-| `reachability.orphan` | A skill or subagent is never referenced from an always-on component. |
-| `duplication.line` | The same long line appears in more than one component. |
-| `budget.always_on_exceeded` | The always-on surface costs more than declared. |
-
-## 4. Lock and plan
+### 3. Lock and Check Drift
 
 ```sh
-openharness lock
-openharness plan --check
+openharness lock              # write harness.lock
+openharness plan --check      # exit 0 when code matches lock, 1 on drift
 ```
 
-`lock` writes `harness.lock`, which records the fingerprint, every file's SHA-256 and token estimate, the budget, and the hashes of `policy.json`, `cases.json`, and `requirements.json`.
+### 4. Gate in GitHub Actions
 
-`plan --check` exits `0` when the tree matches the lock and `1` when it does not. Without `--check`, it is informational and exits `0`; use it to preview a change.
-
-```text
-openharness plan: your-repo
-lock: harness.lock
-fingerprint: locked 8cd422… actual 0d6cae…
-~ AGENTS.md (agents) +5 tokens
-+ skills/release/SKILL.md (skills) +212 tokens
-- docs/old-runbook.md (readme) -340 tokens
-~ policy.json (declaration: policy)
-drift: 4 change(s) across 3 component(s)
-```
-
-Prefixes mean the same thing they mean in a diff: `~` changed, `+` added, `-` removed.
-
-## 5. Gate CI
-
-Daily verification:
-
-```sh
-openharness report --manifest harness.json --requirements requirements.json \
-  --cases cases.json --journal .agents/loop/journal.jsonl --format markdown
-```
-
-The report writes `harness-report.md` and prints a bounded receipt. Use `--format sarif` for code scanning, `--format junit` for test dashboards, and `--format json` for machines. Add `--execute` only when you intend the declared commands to run.
-
-GitHub Actions:
+Add this step to your pull request workflow:
 
 ```yaml
 name: harness
 on: [pull_request]
-permissions:
-  contents: read
 jobs:
   verify:
     runs-on: ubuntu-latest
@@ -118,11 +89,11 @@ jobs:
           comment: true
 ```
 
-## Where to go next
+---
 
-- Declare what the harness must contain: **[docs/SCHEMAS.md](SCHEMAS.md)**, `requirements.json`.
-- Declare what a change must not break: `cases.json` and RFC-0012.
-- Declare what an agent may do: `policy.json` and RFC-0015.
-- Record iteration evidence: the loop skill's journal contract, RFC-0010 and RFC-0011.
-- Compare two candidate outputs without knowing their author: `openharness select`, RFC-0010.
-- Diagnose recurring failures: `openharness failures`, RFC-0014.
+## Where to Go Next
+
+- Learn how the skills coordinate: [Loop Skill](../skills/loop/SKILL.md) and [Audit Skill](../skills/audit/SKILL.md).
+- Detailed installation options: [docs/INSTALLATION.md](INSTALLATION.md).
+- Deterministic CLI command reference: [docs/COMMANDS.md](COMMANDS.md).
+- Protocol standards and schemas: [docs/standards/README.md](standards/README.md).

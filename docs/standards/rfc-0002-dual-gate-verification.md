@@ -43,7 +43,7 @@ $$\text{Accept}(S_{\text{candidate}}) \iff \left( M(S_{\text{candidate}}) \succ 
 
 Where:
 - $M(S)$ is the scalar or vector objective evaluation function defined in `profile.yaml`.
-- $\succ$ denotes strict monotonic improvement according to the directionality specified in `profile.yaml` (e.g., lower latency, higher Sharpe ratio, smaller memory footprint).
+- $\succ$ denotes strict monotonic improvement according to the directionality specified in `profile.yaml` (e.g., lower latency, higher throughput, smaller memory footprint).
 - $I_1, I_2, \dots, I_k$ denote the set of certified system invariants (unit test suites, linting checks, type checkers, memory bounds, numerical float parity controls).
 - $I_j(S) = 1$ indicates that invariant suite $j$ passed with zero failures, zero errors, and zero regression warnings.
 
@@ -129,7 +129,7 @@ An OHP engine MUST distinguish between **functional regressions** and **stale no
 
 ## 7. Numerical Determinism & Float Parity Receipts
 
-In computational, scientific, and quantitative repositories:
+In computational, scientific, and numerical repositories:
 - Candidates MUST be evaluated against historical control pools to verify that unchanged codepaths retain exact numerical determinism.
 - Control pool checks SHOULD assert floating-point parity up to IEEE 754 double-precision tolerances (or exact 28-decimal parity in fixed-point arithmetic).
 - Rejection receipts MUST record the exact numerical divergence observed (e.g., `+18.4ms p99 latency`, `-12.4% throughput`, or `+4.2MB heap allocation`).

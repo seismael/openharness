@@ -29,7 +29,7 @@ The key words "MUST", "MUST NOT", "REQUIRED", "SHALL", "SHALL NOT", "SHOULD", "S
 ## 2. Motivation: The Parameter-Tuning Trap
 
 Empirical observation across autonomous engineering sessions demonstrates that LLM agents naturally choose the path of least resistance:
-1. When asked to optimize an objective (e.g., net profit, latency, throughput), agents default to modifying numbers in config files or constants in headers (Tier 1).
+1. When asked to optimize an objective (e.g., tail latency, throughput, memory footprint), agents default to modifying numbers in config files or constants in headers (Tier 1).
 2. Parameter changes rarely resolve structural bottlenecks. If an underlying algorithm has an asymptotic deficiency or a metric calculation has a denominator error, parameter tuning is completely futile.
 3. Without a normative protocol, agents exhaust their immediate parameter lists and declare *"nothing left to optimize"*, leaving massive structural frontiers unexamined.
 
@@ -85,7 +85,7 @@ An OHP engine MUST classify every candidate hypothesis into exactly one of four 
 
 ### 3.4 Tier 4: First-Principles & Mathematical Reformulation
 - **Definition:** Deep empirical interrogations of the foundational assumptions, measurement definitions, and objective functions.
-- **Scope:** Proving that a metric is biased by a denominator artifact; decomposing opportunity loss into causal subsets (e.g. signal inelasticity vs. position lockout); proving that an exit give-back cannot be captured due to coupled re-entry dynamics.
+- **Scope:** Proving that a metric is biased by a denominator artifact; decomposing opportunity loss into causal subsets (e.g. admission throttling vs. queue starvation); proving that a peak-to-realized drop cannot be captured due to coupled retry dynamics.
 - **Role:** Resolving foundational paradoxes and unlocking orders-of-magnitude breakthroughs.
 
 ---

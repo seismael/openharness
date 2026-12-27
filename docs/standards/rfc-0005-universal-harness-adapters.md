@@ -101,9 +101,10 @@ Host runtimes frequently leak large stdout/stderr streams into LLM context. An O
 ## 6. Subagent Delegation Protocol
 
 When a host runtime supports subagent invocation (e.g. `invoke_subagent` in Antigravity or multi-agent dispatch in Claude Code):
-1. **Read-Only Personas:** Subagents dispatched for `orient`, `discover`, `diagnose`, or `audit` MUST operate with read-only filesystem permissions.
-2. **Bounded Synthesis:** Subagents MUST return concise structured summaries (<= 2,500 bytes) rather than dumping raw file contents into the parent context.
-3. **Single Mutating Thread:** Only the primary loop engine SHALL execute git commits, diff applications, and rollbacks.
+1. **Read-Only Analytical Personas:** Subagents dispatched for `orient`, `discover`, `diagnose`, or `audit` (`architect`, `diagnostician`, `verifier`, `researcher`, `synthesizer`) MUST operate with read-only filesystem permissions (`permissions.edit: deny`).
+2. **Single-Writer Lease Protocol:** When executing pre-planned execution packets, the loop engine MAY dispatch an `implementer` specialist (`model_tier: flash`, `write_lease: packet_only`) to apply declared file edits with RFC-0018 mutation exactness, sparing high-quota thinking models from mechanical editing.
+3. **Bounded Synthesis:** Subagents MUST return concise structured receipts (<= 2,500 bytes) rather than dumping raw file contents into the parent context.
+4. **Director Git Exclusivity:** Only the primary loop engine Director SHALL execute git commits, git resets, and rollbacks (`permissions.git_mutation: deny` on all subagents).
 
 ---
 

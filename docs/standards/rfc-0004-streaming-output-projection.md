@@ -55,7 +55,7 @@ All commands executed as part of the pipeline defined in `profile.yaml` SHALL su
 ### 3.2 Scalar JSON Receipts
 Evaluation results MUST be written to an artifact file (e.g., `target/results.json`, `build/receipt.json`).
 - The engine SHALL extract only the specific scalar keys declared in `profile.yaml`:
-  Example: `{"net_pnl": 1042.50, "p99_latency_ms": 8.42, "tests_passed": 1280}`
+  Example: `{"throughput_rps": 1042.50, "p99_latency_ms": 8.42, "tests_passed": 1280}`
 - The projected receipt returned to the model context MUST NOT exceed **2,500 bytes** (~500 tokens), targeting a nominal budget of **150–250 tokens per turn**.
 
 ---

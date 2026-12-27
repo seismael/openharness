@@ -33,54 +33,18 @@ Write the objective and its sub-targets to `.agents/loop/loop.json`.
 
 ---
 
-## 2. The Front-Driven, Sequential Loop
+## 2. The Front-Driven In-Session Loop
 
-The loop is a dispatcher over **fronts** (see the [front taxonomy](front-taxonomy.md)),
-executed one atomic step at a time, continuously, inside the session.
+The loop dispatches over **fronts** (see [front taxonomy](front-taxonomy.md)), serializing main-tree adoptions one hypothesis at a time while fanning out independent read-only investigations and isolated-workspace probes in parallel:
 
-### Step 1: Orient
-- Confirm repository state (branch, clean/dirty) and read `.agents/loop/loop.json`,
-  `.agents/loop/coverage.json`, and the `.agents/loop/journal.jsonl` tail.
-- If no recent baseline artifact exists, run the profile's `evaluate` stage once to reproduce
-  ground truth. Record it in the `orient` front.
-
-### Step 2: Check Stop Directive
-- Check for user stop message or presence of `.agents/loop/STOP` sentinel file.
-- If detected, persist status `STOPPED` in `.agents/loop/loop.json`, flush journal, and yield cleanly
-  per [graceful control](graceful-control.md).
-
-### Step 3: Dispatch & Delegate
-- Apply the [dispatch policy](dispatch-policy.md): pick the single step that most advances
-  the target. Update ranked moves in `.agents/loop/plans/next_moves.json`.
-- For deep AST search, large log digestion, or complex profiling, delegate to read-only specialists
-  hosted under `.agents/subagents/` per [agent ecosystem](agent-ecosystem.md).
-
-### Step 4: Diagnose
-- Run the relevant pipeline `diagnose` stage; consume only byte-bounded projections
-  (≤ 2,500 bytes per artifact per [token economy](token-economy.md)). Localize the single largest
-  component of drag or opportunity.
-
-### Step 5: Candidate & Snapshot
-- The main director makes the minimal localized code/config edit.
-- Commit the snapshot: `feat(candidate): test hypothesis for <gap_id>`.
-- Never evaluate an uncommitted worktree.
-
-### Step 6: Evaluate & Dual-Gate
-- Launch pipeline `evaluate`/`experiment` stages headless.
-- **Gate A (Objective)**: metric strictly superior (per profile).
-- **Gate B (Invariants)**: every boundary/axiom/limit test passes.
-
-### Step 7: Decide & Compound
-- **Pass**: write finding, append decision to `.agents/knowledge/decisions/log.md`, update
-  `capabilities.md`, push, and mark coverage sub-axis `ADOPTED`.
-- **Fail**: restore the recorded champion commit, record failure mode in the decisions log
-  (an *inert* result is recorded, never adopted), and mark axis `COVERED-EXHAUSTED` if frontier is closed.
-- Always update `.agents/loop/coverage.json` and append a `.agents/loop/journal.jsonl` record for the step.
-
-### Step 8: Continue (Endless Recurrence)
-- Persist the step to `.agents/loop/loop.json`, then **immediately** go to Step 1. Do not stop between steps.
-- Stop only when: the `target` criteria are met **and** coverage is complete; an actionable issue
-  leaves you genuinely blocked (record `status: BLOCKED` with reason); or the operator stops the loop.
+1. **Orient**: Confirm repo state; read `loop.json`, `coverage.json`, `journal.jsonl` tail, and `profile.yaml` (`domain` grounding). Run `evaluate` once if no baseline exists.
+2. **Check Stop**: On user stop directive or `.agents/loop/STOP`, set `status: STOPPED`, flush journal, and yield per [graceful control](graceful-control.md).
+3. **Dispatch & Fan-Out**: Rank moves via [dispatch policy](dispatch-policy.md) into `plans/next_moves.json`. Launch $\ge 2$ disjoint read-only specialists concurrently per [agent ecosystem](agent-ecosystem.md). `architect`/`diagnostician` (`pro`) authors `plans/active_packet.json` (`affected_layers`, `cleanup_leftovers`).
+4. **Diagnose**: Consume only $\le 2,500$-byte projections ([token economy](token-economy.md)) to localize the largest drag or opportunity.
+5. **Candidate & Snapshot**: Under Single-Writer Lease, `implementer` (`flash`) applies `active_packet.json` (`apply_packet.py`, RFC-0018) and runs narrow checks; Director commits `feat(candidate): ...` (never evaluate an uncommitted tree).
+6. **Evaluate & Dual-Gate**: Run `evaluate`/`experiment` headless. Require **Gate A** (strict metric gain) and **Gate B** (invariants, runtime parity, and vertical/horizontal completeness).
+7. **Decide & Compound**: On pass, record in `decisions/log.md`, update `capabilities.md`, push, mark axis `ADOPTED`. On fail/inert, restore champion commit, log failure mode, mark `COVERED-EXHAUSTED` if frontier closed. Always update `coverage.json` and `journal.jsonl`.
+8. **Continue**: Persist `loop.json` and recur immediately until target criteria + coverage complete, genuinely `BLOCKED`, or operator stops.
 
 ---
 
@@ -92,7 +56,7 @@ The loop may conclude only when **all** hold:
 2. The issue ledger (`.agents/loop/issues.jsonl`) has no open actionable item.
 3. The `target` criteria are met (or the frontier is provably exhausted with empirical evidence).
 
-On completion, set `.agents/loop/loop.json` `status: DONE`, summarize verified deltas, and yield.
+On completion, set `.agents/loop/loop.json` `status: DONE`, summarize verified deltas, emit `<!-- GOAL_COMPLETE -->` (or `<!-- GOAL_CANCELLED -->` on operator cancellation), and yield.
 
 ## 4. Boundaries
 

@@ -16,6 +16,7 @@ import argparse
 import json
 import os
 import shutil
+import stat
 import subprocess
 import sys
 import tempfile
@@ -25,11 +26,44 @@ from pathlib import Path
 
 DEFAULT_ROOT = Path(__file__).resolve().parent.parent
 ROOT = DEFAULT_ROOT
-WORK = Path(tempfile.mkdtemp(prefix="ohp_e2e_"))
+WORK = DEFAULT_ROOT
 FIXTURE = ROOT / "tests" / "fixtures" / "harness"
 QUICK = False
 FAILURES = []
 CHECKS = 0
+
+
+def _rmtree(path: Path) -> None:
+    def on_error(func: object, target_path: str, _exc_info: object) -> None:
+        try:
+            os.chmod(target_path, stat.S_IWRITE)
+            if callable(func):
+                func(target_path)
+        except OSError:
+            pass
+
+    shutil.rmtree(path, onerror=on_error)
+
+
+def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
+    parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    parser.add_argument(
+        "root",
+        nargs="?",
+        default=str(DEFAULT_ROOT),
+        help="repository root (default: the checkout containing this script)",
+    )
+    parser.add_argument(
+        "--quick",
+        action="store_true",
+        help="skip the sdist install, alternate interpreter, and clean-clone test suite",
+    )
+    parser.add_argument(
+        "--keep-work",
+        action="store_true",
+        help="preserve temporary test workspace on exit",
+    )
+    return parser.parse_args(argv)
 
 
 def check(label: str, condition: object, detail: str = "") -> None:
@@ -82,14 +116,7 @@ def version_of(python: Path) -> str:
     ).stdout.strip()
 
 
-def main(args: argparse.Namespace) -> int:
-    global ROOT, FIXTURE, QUICK
-    ROOT = Path(args.root).resolve()
-    FIXTURE = ROOT / "tests" / "fixtures" / "harness"
-    QUICK = args.quick
-    if not FIXTURE.is_dir():
-        print(f"not an OpenHarness repository: {ROOT}")
-        return 2
+def run_phases() -> int:
     print(f"workdir {WORK}")
     dist = WORK / "dist"
     built = run([sys.executable, "-m", "build", "--sdist", "--wheel", "--outdir", str(dist)], ROOT)
@@ -156,7 +183,16 @@ def main(args: argparse.Namespace) -> int:
     )
     check("wheel installs offline", installed.returncode == 0, installed.stderr[-800:])
     expected = version_of(python_a)
-    check("wheel import version", expected == "0.2.0", expected)
+    pyproject_text = (ROOT / "pyproject.toml").read_text(encoding="utf-8")
+    declared_version = next(
+        (
+            ln.split("=", 1)[1].strip().strip('"')
+            for ln in pyproject_text.splitlines()
+            if ln.strip().startswith("version =")
+        ),
+        "",
+    )
+    check("wheel import version", bool(declared_version) and expected == declared_version, expected)
 
     cli = [str(python_a), "-m", "openharness"]
     module = run([str(python_a), "-m", "openharness", "--version"], WORK)
@@ -533,7 +569,7 @@ def main(args: argparse.Namespace) -> int:
 
     # Install from the sdist as a distribution proxy for a source release.
     env_b = WORK / "venv_sdist"
-    if not QUICK:
+    if not QUICK and sdists:
         venv.EnvBuilder(with_pip=True).create(env_b)
         python_b = venv_python(env_b)
         sdist_install = run(
@@ -626,17 +662,27 @@ def finish() -> int:
     return 0 if not FAILURES else 1
 
 
+def main(args: argparse.Namespace | None = None) -> int:
+    global ROOT, FIXTURE, QUICK, WORK, FAILURES, CHECKS
+    if args is None:
+        args = parse_args()
+    ROOT = Path(args.root).resolve()
+    FIXTURE = ROOT / "tests" / "fixtures" / "harness"
+    QUICK = args.quick
+    FAILURES = []
+    CHECKS = 0
+    if not FIXTURE.is_dir():
+        print(f"not an OpenHarness repository: {ROOT}")
+        return 2
+
+    keep_work = getattr(args, "keep_work", False) or os.environ.get("OHP_E2E_KEEP") == "1"
+    WORK = Path(tempfile.mkdtemp(prefix="ohp_e2e_"))
+    try:
+        return run_phases()
+    finally:
+        if not keep_work and WORK.exists():
+            _rmtree(WORK)
+
+
 if __name__ == "__main__":
-    parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    parser.add_argument(
-        "root",
-        nargs="?",
-        default=str(DEFAULT_ROOT),
-        help="repository root (default: the checkout containing this script)",
-    )
-    parser.add_argument(
-        "--quick",
-        action="store_true",
-        help="skip the sdist install, alternate interpreter, and clean-clone test suite",
-    )
-    sys.exit(main(parser.parse_args()))
+    sys.exit(main())

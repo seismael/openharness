@@ -1,4 +1,5 @@
 {
+  "schema": "loop.v1",
   "loop_id": "default",
   "target": "<one-sentence target description>",
   "metric": "<scalar or vector metric>",

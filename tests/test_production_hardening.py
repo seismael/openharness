@@ -1,3 +1,4 @@
+# ruff: noqa: E402
 """Regression tests for the production-hardening pass.
 
 Each case pins a defect that let a gate certify state it did not measure, or
@@ -16,15 +17,19 @@ import tempfile
 import unittest
 from pathlib import Path
 
+ROOT = Path(__file__).resolve().parent.parent
+SCRIPTS = ROOT / "skills" / "loop" / "scripts"
+TOOLS = ROOT / "tools"
+for _extra in (SCRIPTS, TOOLS):
+    if str(_extra) not in sys.path:
+        sys.path.insert(0, str(_extra))
+
 from init_loop import init_project
 from mcp_server import get_knowledge_dir, handle_request, tool_loop_journal
 
 from openharness import drift, jsonio, paths
 from openharness.commands import cases, inventory, policy
 from openharness.commands.report import _junit
-
-ROOT = Path(__file__).resolve().parent.parent
-SCRIPTS = ROOT / "skills" / "loop" / "scripts"
 
 
 def component(identifier: str = "a") -> dict:
@@ -79,6 +84,31 @@ class DriftIntegrityTests(unittest.TestCase):
             "component-flags",
             self.changes_after(lambda doc: doc["components"][0].update(always_on=True)),
         )
+
+    def test_component_records_without_stats_resolves_subdirectory_manifest(self):
+        with tempfile.TemporaryDirectory(prefix="ohp_drift_") as temporary:
+            root = Path(temporary)
+            sub = root / "sub"
+            sub.mkdir()
+            (sub / "AGENTS.md").write_text("content\n", encoding="utf-8")
+            receipt = {
+                "manifest": str(sub / "harness.json"),
+                "root": ".",
+                "components": [
+                    {
+                        "id": "agents",
+                        "kind": "system_prompt",
+                        "enabled": True,
+                        "always_on": True,
+                        "tokens": 1,
+                        "files": ["AGENTS.md"],
+                    }
+                ],
+            }
+            records = drift.component_records(receipt, stats=None)
+            self.assertEqual(len(records), 1)
+            self.assertEqual(records[0]["files"][0]["path"], "AGENTS.md")
+            self.assertTrue(records[0]["files"][0]["sha256"])
 
 
 class KnowledgeLayoutTests(unittest.TestCase):

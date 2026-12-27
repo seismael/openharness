@@ -2,6 +2,23 @@ name: diagnostician
 role: "Causal Root-Cause & Profiling Specialist"
 description: "Expert in empirical gap diagnosis, profiling, latency bottlenecks, memory leaks, and isolating dominant constraints."
 mode: subagent
+model_tier: pro
+model_routing:
+  agy: pro
+  opencode: pro
+  claude: sonnet
+  codex: gpt-5
+  gemini: pro
+escalate_to: pro
+matched_fronts:
+  - diagnose
+  - debug
+  - performance
+max_output_bytes: 2500
+permissions:
+  edit: deny
+  write: deny
+  git_mutation: deny
 tools:
   - read_only
 system_prompt: |

@@ -14,13 +14,73 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from skills.loop.scripts.ast_slice import extract_polyglot_symbol, extract_python_symbol
-from skills.loop.scripts.init_loop import init_project
-from skills.loop.scripts.validate_loop import _load_yaml, validate_loop
-
 ROOT = Path(__file__).resolve().parent.parent
 SCHEMAS_DIR = ROOT / "docs" / "standards" / "schemas"
 TEMPLATES_DIR = ROOT / "skills" / "loop" / "assets" / "templates"
+SCRIPTS = ROOT / "skills" / "loop" / "scripts"
+if str(SCRIPTS) not in sys.path:
+    sys.path.insert(0, str(SCRIPTS))
+
+from skills.knowledge.scripts.validate_knowledge import validate_knowledge_base  # noqa: E402
+from skills.loop.scripts.apply_packet import execute_packet  # noqa: E402
+from skills.loop.scripts.ast_slice import (  # noqa: E402
+    extract_polyglot_symbol,
+    extract_python_symbol,
+    list_polyglot_symbols,
+    list_python_symbols,
+    slice_symbol,
+)
+from skills.loop.scripts.init_loop import init_project  # noqa: E402
+from skills.loop.scripts.validate_loop import _load_yaml, validate_loop  # noqa: E402
+
+
+def _validate_schema(data, schema, is_flat_yaml: bool = False) -> list[str]:
+    errors = []
+    if not isinstance(data, dict):
+        return [f"expected dict, got {type(data)}"]
+    for req in schema.get("required", []):
+        if req not in data:
+            errors.append(f"missing required key: {req}")
+    properties = schema.get("properties", {})
+    for key, val in data.items():
+        if key in properties:
+            spec = properties[key]
+            if "enum" in spec and val not in spec["enum"]:
+                errors.append(f"invalid value for {key}: {val} not in {spec['enum']}")
+            if "type" in spec:
+                expected_type = spec["type"]
+                type_map = {
+                    "string": str,
+                    "integer": int,
+                    "number": (int, float),
+                    "object": dict,
+                    "array": list,
+                    "boolean": bool,
+                }
+                if is_flat_yaml and (
+                    expected_type in ("object", "array")
+                    or (
+                        isinstance(expected_type, list)
+                        and any(t in ("object", "array") for t in expected_type)
+                    )
+                ):
+                    continue
+                if isinstance(expected_type, list):
+                    valid = any(
+                        val is None if t == "null" else isinstance(val, type_map.get(t, object))
+                        for t in expected_type
+                    )
+                    if not valid:
+                        errors.append(f"invalid type for {key}: {type(val)} not in {expected_type}")
+                elif expected_type == "integer" and (
+                    isinstance(val, bool) or not isinstance(val, int)
+                ):
+                    errors.append(f"invalid type for {key}: expected integer, got {type(val)}")
+                elif expected_type in type_map and not isinstance(val, type_map[expected_type]):
+                    errors.append(
+                        f"invalid type for {key}: expected {expected_type}, got {type(val)}"
+                    )
+    return errors
 
 
 class OHPConformanceTests(unittest.TestCase):
@@ -79,9 +139,30 @@ class OHPConformanceTests(unittest.TestCase):
             for req in required_fields:
                 self.assertIn(req, data, f"Template {t_name} missing required field '{req}'")
             self.assertEqual(data["schema"], "loop.profile.v1")
+            prof_schema = json.loads(
+                (SCHEMAS_DIR / "profile.schema.json").read_text(encoding="utf-8")
+            )
+            self.assertEqual(
+                _validate_schema(data, prof_schema, is_flat_yaml=True),
+                [],
+                f"Template {t_name} failed schema validation",
+            )
+
+        # Validate loop.template.json and coverage.template.json
+        loop_tpl = json.loads((TEMPLATES_DIR / "loop.template.json").read_text(encoding="utf-8"))
+        loop_schema = json.loads((SCHEMAS_DIR / "loop.schema.json").read_text(encoding="utf-8"))
+        self.assertEqual(_validate_schema(loop_tpl, loop_schema), [])
+
+        cov_tpl = json.loads((TEMPLATES_DIR / "coverage.template.json").read_text(encoding="utf-8"))
+        cov_schema = json.loads((SCHEMAS_DIR / "coverage.schema.json").read_text(encoding="utf-8"))
+        self.assertEqual(_validate_schema(cov_tpl, cov_schema), [])
 
     def test_init_project_and_validate_all_templates(self):
         """Verify init_project scaffolds compliant repositories for all supported language templates."""
+        loop_schema = json.loads((SCHEMAS_DIR / "loop.schema.json").read_text(encoding="utf-8"))
+        cov_schema = json.loads((SCHEMAS_DIR / "coverage.schema.json").read_text(encoding="utf-8"))
+        prof_schema = json.loads((SCHEMAS_DIR / "profile.schema.json").read_text(encoding="utf-8"))
+
         for tmpl in ["python", "rust", "go", "node"]:
             proj_dir = self.temp_dir / f"proj_{tmpl}"
             proj_dir.mkdir(parents=True)
@@ -99,9 +180,21 @@ class OHPConformanceTests(unittest.TestCase):
             self.assertTrue((loop_dir / "coverage.json").is_file())
             self.assertTrue((loop_dir / "plans" / "next_moves.json").is_file())
 
+            # Validate against normative JSON schemas
+            loop_data = json.loads((loop_dir / "loop.json").read_text(encoding="utf-8"))
+            cov_data = json.loads((loop_dir / "coverage.json").read_text(encoding="utf-8"))
+            prof_data = _load_yaml((knowledge_dir / "profile.yaml").read_text(encoding="utf-8"))
+            self.assertEqual(_validate_schema(loop_data, loop_schema), [])
+            self.assertEqual(_validate_schema(cov_data, cov_schema), [])
+            self.assertEqual(_validate_schema(prof_data, prof_schema, is_flat_yaml=True), [])
+
             # Validate using internal validator
             errors = validate_loop(proj_dir)
             self.assertEqual(errors, [], f"Template {tmpl} produced validation errors: {errors}")
+
+            # Validate knowledge base structure and links
+            kb_errors = validate_knowledge_base(knowledge_dir)
+            self.assertEqual(kb_errors, [], f"Template {tmpl} knowledge base errors: {kb_errors}")
 
     def test_polyglot_archetype_deep_conformance(self):
         """Verify 4 distinct polyglot project archetypes initialize with exact target semantics."""
@@ -139,6 +232,16 @@ class OHPConformanceTests(unittest.TestCase):
             env_data = json.loads(env_file.read_text(encoding="utf-8"))
             self.assertIn(check_key, env_data)
             self.assertEqual(env_data["project_name"], proj_dir.name)
+            expected_cmd = {
+                "python": "pytest",
+                "rust": "cargo test",
+                "go": "go test ./...",
+                "node": "npm test",
+            }[tmpl]
+            self.assertEqual(env_data["test_cmd"], expected_cmd)
+            self.assertNotIn("\\", env_data["loop_dir"])
+            self.assertNotIn("\\", env_data["knowledge_dir"])
+            self.assertNotIn("\\", env_data["scratch_dir"])
 
             # Check loop.json target preservation
             loop_data = json.loads((loop_dir / "loop.json").read_text(encoding="utf-8"))
@@ -165,6 +268,25 @@ class OHPConformanceTests(unittest.TestCase):
                     (subagents_dir / f"{persona}.yaml").is_file(),
                     f"Missing subagent persona: {persona}",
                 )
+
+    def test_init_host_selection(self):
+        """Verify init_project respects --host configuration for personas."""
+        # Generic host: only .agents/subagents/, no .opencode or .claude
+        proj_gen = self.temp_dir / "proj_generic"
+        proj_gen.mkdir(parents=True)
+        rc = init_project(proj_gen, target="Generic optimization", host="generic")
+        self.assertEqual(rc, 0)
+        self.assertTrue((proj_gen / ".agents" / "subagents" / "architect.yaml").is_file())
+        self.assertFalse((proj_gen / ".opencode").exists())
+        self.assertFalse((proj_gen / ".claude").exists())
+
+        # Claude host: .claude/agents/
+        proj_claude = self.temp_dir / "proj_claude"
+        proj_claude.mkdir(parents=True)
+        rc = init_project(proj_claude, target="Claude optimization", host="claude")
+        self.assertEqual(rc, 0)
+        self.assertTrue((proj_claude / ".claude" / "agents" / "architect.md").is_file())
+        self.assertFalse((proj_claude / ".opencode").exists())
 
     def test_polyglot_ast_slicing_integration(self):
         """Verify zero-dependency AST semantic slicing across Python, Rust, Go, and TypeScript."""
@@ -384,7 +506,7 @@ class ProtocolSeriesConformanceTests(unittest.TestCase):
 
     def test_rfc_series_is_complete_and_indexed(self):
         index = self.read("docs/standards/README.md")
-        for number in range(1, 18):
+        for number in range(1, 19):
             label = f"rfc-{number:04d}"
             self.assertEqual(
                 len(list((ROOT / "docs" / "standards").glob(f"{label}-*.md"))),
@@ -469,6 +591,236 @@ class ProtocolSeriesConformanceTests(unittest.TestCase):
                 f"missing reference {reference}",
             )
             self.assertIn(reference, skill)
+
+    def test_subagent_personas_and_model_routing_contract(self):
+        expected_tiers = {
+            "architect": "pro",
+            "diagnostician": "pro",
+            "implementer": "flash",
+            "verifier": "flash",
+            "researcher": "flash",
+            "synthesizer": "flash_lite",
+        }
+        agents_tpl_dir = ROOT / "skills" / "loop" / "assets" / "templates" / "agents"
+        for persona, expected_tier in expected_tiers.items():
+            tpl = agents_tpl_dir / f"{persona}.yaml"
+            self.assertTrue(tpl.is_file(), f"missing subagent template {persona}.yaml")
+            data = _load_yaml(tpl.read_text(encoding="utf-8"))
+            self.assertEqual(data["name"], persona)
+            self.assertEqual(data["mode"], "subagent")
+            self.assertEqual(data["model_tier"], expected_tier)
+            self.assertEqual(int(data["max_output_bytes"]), 2500)
+
+        with tempfile.TemporaryDirectory(prefix="ohp_routing_") as tmpdir:
+            proj = Path(tmpdir)
+            skill_dir = proj / ".agents" / "skills" / "custom-profiler"
+            skill_dir.mkdir(parents=True, exist_ok=True)
+            (skill_dir / "SKILL.md").write_text(
+                "---\nname: custom-profiler\n---\n", encoding="utf-8"
+            )
+            rc = init_project(proj, template="python", host="all")
+            self.assertEqual(rc, 0)
+            env_data = json.loads(
+                (proj / ".agents" / "loop" / "env.json").read_text(encoding="utf-8")
+            )
+            self.assertIn("model_routing", env_data)
+            for persona, expected_tier in expected_tiers.items():
+                self.assertEqual(env_data["model_routing"][persona]["model_tier"], expected_tier)
+                self.assertTrue((proj / ".agents" / "subagents" / f"{persona}.yaml").is_file())
+                self.assertTrue((proj / ".opencode" / "agents" / f"{persona}.md").is_file())
+            self.assertIn("discovered_skills", env_data)
+            self.assertEqual(
+                env_data["discovered_skills"].get("custom-profiler"),
+                ".agents/skills/custom-profiler/SKILL.md",
+            )
+            self.assertTrue((proj / ".agents" / "loop" / "plans" / "active_packet.json").is_file())
+            self.assertEqual(validate_loop(proj), [])
+
+            # Corrupted active_packet.json must be caught by validate_loop
+            pkt_path = proj / ".agents" / "loop" / "plans" / "active_packet.json"
+            pkt_path.write_text(json.dumps({"schema": "invalid.v99"}), encoding="utf-8")
+            errs = validate_loop(proj)
+            self.assertTrue(any("invalid schema" in e for e in errs), errs)
+            tpl_pkt = ROOT / "skills" / "loop" / "assets" / "templates" / "packet.template.json"
+            shutil.copyfile(tpl_pkt, pkt_path)
+            self.assertEqual(validate_loop(proj), [])
+
+            # Invalid model_tier or max_output_bytes must be rejected by validate_loop
+            bad_agent = proj / ".agents" / "subagents" / "diagnostician.yaml"
+            bad_agent.write_text(
+                "name: diagnostician\nrole: Bad\nmodel_tier: ultra_xl\nmax_output_bytes: 9000\n",
+                encoding="utf-8",
+            )
+            errs = validate_loop(proj)
+            self.assertTrue(any("invalid model_tier" in e for e in errs), errs)
+            self.assertTrue(any("max_output_bytes" in e for e in errs), errs)
+
+    def test_ast_slice_methods_polyglot_listing_and_byte_cap(self):
+        py_code = "class Engine:\n    def run(self, x: int) -> int:\n        return x + 1\n"
+        method_res = extract_python_symbol(py_code, "engine.py", "Engine.run")
+        self.assertIsNotNone(method_res)
+        self.assertEqual(method_res["kind"], "method")
+        self.assertEqual(method_res["symbol"], "Engine.run")
+        py_syms = {s["symbol"] for s in list_python_symbols(py_code, "engine.py")}
+        self.assertIn("Engine.run", py_syms)
+
+        ts_code = "export function handleMetrics(req) {\n  return 1;\n}\n"
+        poly_syms = list_polyglot_symbols(ts_code)
+        self.assertEqual(len(poly_syms), 1)
+        self.assertEqual(poly_syms[0]["symbol"], "handleMetrics")
+
+        with tempfile.TemporaryDirectory(prefix="ohp_ast_") as tmpdir:
+            big_py = Path(tmpdir) / "big.py"
+            big_py.write_text(
+                "def huge():\n" + "".join(f"    v_{i} = {i}\n" for i in range(200)),
+                encoding="utf-8",
+            )
+            sliced = slice_symbol(big_py, target_symbol="huge", max_bytes=500)
+            self.assertTrue(sliced.get("truncated"))
+            self.assertLessEqual(len(json.dumps(sliced, indent=2).encode("utf-8")), 500)
+
+    def test_apply_packet_atomic_execution_and_rollback(self):
+        with tempfile.TemporaryDirectory(prefix="ohp_pkt_") as tmpdir:
+            proj = Path(tmpdir)
+            self.assertEqual(init_project(proj, template="python", host="generic"), 0)
+            self.assertTrue((proj / ".agents" / "loop" / "scripts" / "apply_packet.py").is_file())
+            self.assertTrue((proj / ".agents" / "loop" / "scripts" / "ast_slice.py").is_file())
+
+            src = proj / "calc.py"
+            src.write_text("def compute(x):\n    return x + 1\n", encoding="utf-8")
+            pkt_path = proj / ".agents" / "loop" / "plans" / "active_packet.json"
+
+            # 1. Valid packet with whitespace-drifted anchor heals and passes verification
+            pkt_path.write_text(
+                json.dumps(
+                    {
+                        "schema": "loop.packet.v1",
+                        "packet_id": "PKT-TEST-1",
+                        "status": "READY",
+                        "front": "improve",
+                        "owner": "implementer",
+                        "model_tier": "flash",
+                        "target_files": ["calc.py"],
+                        "edits": [
+                            {
+                                "path": "calc.py",
+                                "anchor": "def compute(x):\n  return x + 1\n",
+                                "replacement": "def compute(x):\n    return x * 2\n",
+                            }
+                        ],
+                        "verification_commands": [
+                            f'"{sys.executable}" -B -c "import calc; assert calc.compute(3) == 6"'
+                        ],
+                        "budgets": {
+                            "max_files_touched": 3,
+                            "max_lines_changed": 50,
+                            "max_output_bytes": 2500,
+                        },
+                    }
+                ),
+                encoding="utf-8",
+            )
+            rc, receipt = execute_packet(proj)
+            self.assertEqual(rc, 0, receipt)
+            self.assertEqual(receipt["status"], "APPLIED")
+            self.assertIn("return x * 2", src.read_text(encoding="utf-8"))
+
+            # 2. Failing verification command triggers atomic rollback
+            pkt_path.write_text(
+                json.dumps(
+                    {
+                        "schema": "loop.packet.v1",
+                        "packet_id": "PKT-TEST-2",
+                        "status": "READY",
+                        "front": "improve",
+                        "owner": "implementer",
+                        "model_tier": "flash",
+                        "target_files": ["calc.py"],
+                        "edits": [
+                            {
+                                "path": "calc.py",
+                                "anchor": "def compute(x):\n    return x * 2\n",
+                                "replacement": "def compute(x):\n    return 0\n",
+                            }
+                        ],
+                        "verification_commands": [
+                            f'"{sys.executable}" -B -c "raise SystemExit(1)"'
+                        ],
+                        "budgets": {
+                            "max_files_touched": 3,
+                            "max_lines_changed": 50,
+                            "max_output_bytes": 2500,
+                        },
+                    }
+                ),
+                encoding="utf-8",
+            )
+            rc2, receipt2 = execute_packet(proj)
+            self.assertEqual(rc2, 1)
+            self.assertEqual(receipt2["status"], "ROLLED_BACK")
+            self.assertIn("return x * 2", src.read_text(encoding="utf-8"))
+
+            # 3. Single-Writer Lease rejects .agents/loop/loop.json mutation
+            pkt_path.write_text(
+                json.dumps(
+                    {
+                        "schema": "loop.packet.v1",
+                        "packet_id": "PKT-TEST-3",
+                        "status": "READY",
+                        "front": "improve",
+                        "owner": "implementer",
+                        "model_tier": "flash",
+                        "target_files": [".agents/loop/loop.json"],
+                        "edits": [
+                            {"path": ".agents/loop/loop.json", "anchor": "{", "replacement": "{"}
+                        ],
+                        "verification_commands": ["python -V"],
+                    }
+                ),
+                encoding="utf-8",
+            )
+            rc3, receipt3 = execute_packet(proj)
+            self.assertEqual(rc3, 2)
+            self.assertEqual(receipt3["status"], "LEASE_VIOLATION")
+
+    def test_domain_orchestration_and_completeness_contracts(self):
+        """Verify domain grounding schema, orchestration env manifest, and packet completeness fields."""
+        profile_schema = json.loads(
+            (SCHEMAS_DIR / "profile.schema.json").read_text(encoding="utf-8")
+        )
+        domain_props = profile_schema["properties"]["domain"]["properties"]
+        for key in (
+            "classification",
+            "aspects",
+            "standards_and_protocols",
+            "canonical_invariants",
+            "evaluation_methodology",
+        ):
+            self.assertIn(key, domain_props)
+
+        pkt_tpl = json.loads((TEMPLATES_DIR / "packet.template.json").read_text(encoding="utf-8"))
+        self.assertIn("affected_layers", pkt_tpl)
+        self.assertIn("cleanup_leftovers", pkt_tpl)
+
+        with tempfile.TemporaryDirectory(prefix="ohp_orch_") as td:
+            proj = Path(td)
+            (proj / ".mcp.json").write_text(
+                json.dumps({"mcpServers": {"context7": {"command": "npx"}}}),
+                encoding="utf-8",
+            )
+            self.assertEqual(init_project(proj, target="Test parallel orchestration"), 0)
+            env_data = json.loads(
+                (proj / ".agents" / "loop" / "env.json").read_text(encoding="utf-8")
+            )
+            orch = env_data.get("orchestration", {})
+            self.assertTrue(orch.get("parallel_readonly_fanout"))
+            self.assertGreaterEqual(orch.get("max_parallel_readonly", 0), 2)
+            self.assertTrue(orch.get("isolated_workspace_candidates"))
+            self.assertLessEqual(orch.get("max_direct_calls_before_delegate", 99), 10)
+            self.assertLessEqual(orch.get("max_sync_sleep_seconds", 99), 15)
+            self.assertEqual(orch.get("max_retries_before_escalate"), 2)
+            self.assertEqual(env_data.get("discovered_mcps", {}).get("context7"), ".mcp.json")
+            self.assertIsInstance(env_data.get("discovered_tools"), list)
 
 
 if __name__ == "__main__":

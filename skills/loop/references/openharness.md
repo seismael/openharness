@@ -27,7 +27,8 @@ Declare the surface once, in `harness.json` at the project root:
 Run the deterministic audit:
 
 ```sh
-openharness audit --manifest harness.json
+python "<loop-skill-dir>/scripts/openharness_cli.py" audit --manifest harness.json
+# or 'openharness audit --manifest harness.json' when installed as a CLI package
 ```
 
 Exit `0` means no error-severity finding, `1` means at least one, `2` means the manifest
@@ -41,8 +42,9 @@ script, use `python <loop-skill-dir>/scripts/openharness_cli.py audit --manifest
 Once the surface is clean, record it and gate later edits:
 
 ```sh
-openharness lock
-openharness plan --check
+python "<loop-skill-dir>/scripts/openharness_cli.py" lock
+python "<loop-skill-dir>/scripts/openharness_cli.py" plan --check
+# or 'openharness lock' and 'openharness plan --check' when installed as a CLI package
 ```
 
 `harness.lock` stores the fingerprint, every file's SHA-256 and token estimate, the
@@ -75,7 +77,8 @@ expressible as a scalar, not a replacement for the metric.
 Record the state identity with the receipt:
 
 ```sh
-openharness audit --manifest harness.json --fingerprint-only
+python "<loop-skill-dir>/scripts/openharness_cli.py" audit --manifest harness.json --fingerprint-only
+# or 'openharness audit --manifest harness.json --fingerprint-only' with the CLI package
 ```
 
 The fingerprint is a SHA-256 digest over the sorted component paths and contents. A receipt

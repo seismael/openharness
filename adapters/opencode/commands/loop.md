@@ -24,7 +24,6 @@ Resolve the installed `loop` skill directory, read `SKILL.md` and the
    `.agents/knowledge/` leaves after each decision. Reuse the existing wiki instead of
    re-exploring the repository.
 6. **Stop only on the declared condition.** Completion requires the target criteria
-   and coverage; otherwise continue until blocked or explicitly stopped.
+   and coverage; otherwise continue until blocked or explicitly stopped, emitting `<!-- GOAL_COMPLETE -->`.
 
-Keep every observation byte-bounded (≤ 2500 bytes per artifact). Delegate broad,
-read-only exploration to subagents and consume only their compact summaries.
+Keep observations $\le 2500$ bytes. Ground `profile.yaml` (`domain`) and resolve missing skills/MCPs/tools from trusted first-party sources during `orient`/`discover`. **Hard breakers**: never run blocking `sleep`/`Start-Sleep >= 15s` or `while`-wait polling loops (detach long jobs with timeout/log and work in parallel); never run $> 10$ consecutive direct `read`/`grep`/`shell` calls without fanning out $\ge 2$ read-only specialists concurrently (`researcher`/`verifier` `flash`, `diagnostician` `pro`, `synthesizer` `flash_lite`), nor $> 3$ serial edits to one file without `apply_packet.py`; after 2 failed retries, escalate to `diagnostician` (`pro`) instead of brute-forcing. Separate fast inner-loop checks (`< 15s`) from batched heavy release/deploy gates (`> 60s`), deliver complete vertical/horizontal slices with zero stubs/leftovers, and checkpoint/rotate sessions after major milestones.

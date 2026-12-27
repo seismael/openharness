@@ -21,6 +21,7 @@ COMMANDS = (
     "lock",
     "plan",
     "audit",
+    "context",
     "verify",
     "select",
     "cases",
@@ -210,6 +211,21 @@ class CliContractTests(unittest.TestCase):
         receipt = json.loads(result.stdout)
         self.assertFalse(receipt["ok"])
         self.assertGreater(receipt["counts"]["error"], 0)
+
+    def test_report_honors_policy_override_in_lock_check(self):
+        custom_policy = self.workdir / "custom-policy.json"
+        custom_policy.write_text(
+            json.dumps({"schema": "openharness.policy.v1", "default": "allow", "rules": []}),
+            encoding="utf-8",
+        )
+        lock_res = self.run_cli("lock", "--policy", "custom-policy.json")
+        self.assertEqual(lock_res.returncode, 0, lock_res.stderr)
+
+        report_res = self.run_cli("report", "--policy", "custom-policy.json", "--format", "json")
+        self.assertEqual(report_res.returncode, 0, report_res.stdout)
+        report_data = json.loads((self.workdir / "harness-report.json").read_text(encoding="utf-8"))
+        self.assertTrue(report_data["lock"]["match"])
+        self.assertEqual(len(report_data["lock"]["changes"]), 0)
 
 
 if __name__ == "__main__":
