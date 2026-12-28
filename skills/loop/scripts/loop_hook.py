@@ -46,7 +46,7 @@ from stop_guard import (  # noqa: E402
     resolve_workspace,
 )
 
-LOOP_CMD_RE = re.compile(r"(?:^|\s)/loop(?:\s|$|\")", re.IGNORECASE)
+LOOP_CMD_RE = re.compile(r"^\s*(?:/goal\s+)?/loop(?:\s|$|\")", re.IGNORECASE)
 PLAN_CMD_RE = re.compile(r"^\s*/plan\b", re.IGNORECASE)
 STOP_INTENT_RE = re.compile(
     r"(?:\bstop\s+the\s+loop\b|\bpause\s+the\s+loop\b|touch\s+\S*STOP\b)",
