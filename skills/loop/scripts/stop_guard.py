@@ -32,6 +32,7 @@ from completeness_gate import (  # noqa: E402
     TERMINAL_COVERAGE_STATUSES,
     evaluate_completeness,
     find_loop_dir,
+    load_profile,
     normalize_coverage_status,
 )
 
@@ -71,19 +72,20 @@ def _allow(
     loop_dir: Path | None = None,
     conv_id: str = "",
     exec_num: int = 0,
+    loop_id: str = "",
 ) -> dict[str, Any]:
     print(f"stop_guard: allow_stop ({reason})", file=sys.stderr)
-    append_hook_event(
-        loop_dir,
-        {
-            "ts": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
-            "event": "Stop",
-            "decision": "allow_stop",
-            "reason": reason,
-            "conversation_id": conv_id[:12],
-            "execution_num": exec_num,
-        },
-    )
+    record: dict[str, Any] = {
+        "ts": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
+        "event": "Stop",
+        "decision": "allow_stop",
+        "reason": reason,
+        "conversation_id": conv_id[:12],
+        "execution_num": exec_num,
+    }
+    if loop_id:
+        record["loop_id"] = loop_id
+    append_hook_event(loop_dir, record)
     return {"decision": "allow_stop"}
 
 
@@ -93,21 +95,71 @@ def _continue(
     loop_dir: Path | None = None,
     conv_id: str = "",
     exec_num: int = 0,
+    loop_id: str = "",
+    phase: str = "active",
 ) -> dict[str, Any]:
     summary = reason.splitlines()[0][:180]
     print(f"stop_guard: continue ({summary})", file=sys.stderr)
-    append_hook_event(
-        loop_dir,
-        {
-            "ts": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
-            "event": "Stop",
-            "decision": "continue",
-            "reason": summary,
-            "conversation_id": conv_id[:12],
-            "execution_num": exec_num,
-        },
-    )
+    record: dict[str, Any] = {
+        "ts": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
+        "event": "Stop",
+        "decision": "continue",
+        "phase": phase,
+        "reason": summary,
+        "conversation_id": conv_id[:12],
+        "execution_num": exec_num,
+    }
+    if loop_id:
+        record["loop_id"] = loop_id
+    append_hook_event(loop_dir, record)
     return {"decision": "continue", "reason": reason}
+
+
+def _count_durable_continuations(loop_dir: Path, expected_loop_id: str) -> tuple[int, int]:
+    """Count durable (total_continues, min_cont_continues) across reactive wakeups.
+
+    Antigravity resets volatile `payload["executionNum"]` back to 0 whenever an async
+    subagent (`invoke_subagent`) or background `run_command` finishes and triggers a
+    reactive wakeup. Counting durable `Stop -> continue` records scoped to the active
+    `loop_id` ensures `min_continuations` and `max_continuations` advance monotonically.
+    """
+    log_path = loop_dir / "hook_events.jsonl"
+    if not log_path.is_file():
+        return 0, 0
+    total = 0
+    min_cont = 0
+    try:
+        rows = log_path.read_text(encoding="utf-8", errors="replace").splitlines()
+    except OSError:
+        return 0, 0
+
+    for raw in rows:
+        txt = raw.strip()
+        if not txt:
+            continue
+        try:
+            row = json.loads(txt)
+        except json.JSONDecodeError:
+            continue
+        if not isinstance(row, dict):
+            continue
+        if row.get("event") == "PreInvocation" and row.get("archived_previous_loop") is True:
+            new_id = str(row.get("loop_id") or "").strip()
+            if not expected_loop_id or not new_id or new_id == expected_loop_id:
+                total = 0
+                min_cont = 0
+            continue
+        if row.get("event") != "Stop" or row.get("decision") != "continue":
+            continue
+        row_loop_id = str(row.get("loop_id") or "").strip()
+        if expected_loop_id and row_loop_id and row_loop_id != expected_loop_id:
+            continue
+        total += 1
+        phase = str(row.get("phase") or "").strip()
+        reason_text = str(row.get("reason") or "")
+        if phase == "min_cont" or "deep-exploration minimum not yet met" in reason_text:
+            min_cont += 1
+    return total, min_cont
 
 
 def resolve_workspace(payload: dict[str, Any]) -> Path:
@@ -302,12 +354,18 @@ def evaluate_stop(payload: dict[str, Any], workspace: Path) -> dict[str, Any]:
             exec_num=exec_num,
         )
 
-    if exec_num >= max_continuations:
+    loop_id = str(state.get("loop_id") or "").strip()
+    total_durable, min_cont_durable = _count_durable_continuations(loop_dir, loop_id)
+    effective_total = max(exec_num, total_durable)
+    effective_audit_passes = max(exec_num, min_cont_durable)
+
+    if effective_total >= max_continuations:
         return _allow(
-            f"executionNum {exec_num} reached cap {max_continuations}",
+            f"continuation count {effective_total} (executionNum={exec_num}) reached cap {max_continuations}",
             loop_dir=loop_dir,
             conv_id=conv_id,
             exec_num=exec_num,
+            loop_id=loop_id,
         )
 
     if status not in ACTIVE_STATUSES and status not in COMPLETION_STATUSES:
@@ -317,9 +375,10 @@ def evaluate_stop(payload: dict[str, Any], workspace: Path) -> dict[str, Any]:
             loop_dir=loop_dir,
             conv_id=conv_id,
             exec_num=exec_num,
+            loop_id=loop_id,
+            phase="status_reject",
         )
 
-    loop_id = str(state.get("loop_id") or "").strip()
     open_actionable = _count_open_actionable_issues(loop_dir / "issues.jsonl")
     cov_complete, open_fronts, cov_mismatch = _inspect_coverage(loop_dir / "coverage.json", loop_id)
 
@@ -329,6 +388,18 @@ def evaluate_stop(payload: dict[str, Any], workspace: Path) -> dict[str, Any]:
         if isinstance(raw_min, int) and not isinstance(raw_min, bool) and raw_min >= 0
         else 0
     )
+    has_prof = _has_profile(workspace, loop_dir)
+    if has_prof:
+        profile, _ = load_profile(workspace, loop_dir)
+        if isinstance(profile, dict) and isinstance(profile.get("completion"), dict):
+            prof_min = profile["completion"].get("min_continuations", 0)
+            if (
+                isinstance(prof_min, int)
+                and not isinstance(prof_min, bool)
+                and prof_min > min_continuations
+            ):
+                min_continuations = prof_min
+
     rel_stop = f"{loop_dir.relative_to(workspace)}/STOP"
 
     if status in COMPLETION_STATUSES:
@@ -336,35 +407,42 @@ def evaluate_stop(payload: dict[str, Any], workspace: Path) -> dict[str, Any]:
             return _continue(
                 f"Premature {status} REJECTED by stop_guard ({cov_mismatch}). "
                 "Update coverage.json for the active loop_id and verify every front before closing. "
-                f"(Continuation {exec_num + 1}/{max_continuations}; create {rel_stop} to stop cleanly.)",
+                f"(Continuation {effective_total + 1}/{max_continuations}; create {rel_stop} to stop cleanly.)",
                 loop_dir=loop_dir,
                 conv_id=conv_id,
                 exec_num=exec_num,
+                loop_id=loop_id,
+                phase="ledger_reject",
             )
         if open_actionable > 0 or not cov_complete or open_fronts > 0:
             return _continue(
                 f"Premature {status} REJECTED by stop_guard "
                 f"(open_actionable_issues={open_actionable}, coverage_complete={cov_complete}, "
                 f"open_coverage_entries={open_fronts}). Reset status to ACTIVE and finish all "
-                f"open fronts/issues before closing. (Continuation {exec_num + 1}/{max_continuations}; "
+                f"open fronts/issues before closing. (Continuation {effective_total + 1}/{max_continuations}; "
                 f"create {rel_stop} to stop cleanly.)",
                 loop_dir=loop_dir,
                 conv_id=conv_id,
                 exec_num=exec_num,
+                loop_id=loop_id,
+                phase="ledger_reject",
             )
-        if exec_num < min_continuations:
+        if effective_audit_passes < min_continuations:
             return _continue(
                 f"Premature {status} REJECTED by stop_guard: deep-exploration minimum not yet met "
-                f"(executionNum={exec_num} < min_continuations={min_continuations}). "
+                f"(audit_passes={effective_audit_passes} < min_continuations={min_continuations}, "
+                f"executionNum={exec_num}). "
                 "Do NOT close early. Reset status to ACTIVE and run a fresh adversarial audit pass "
                 "(read-only subagents, live browser/API/load probes, deeper code & perf inspection) "
                 "to discover and fix the next significant defects. "
-                f"(Continuation {exec_num + 1}/{max_continuations}; create {rel_stop} to stop cleanly.)",
+                f"(Continuation {effective_total + 1}/{max_continuations}; create {rel_stop} to stop cleanly.)",
                 loop_dir=loop_dir,
                 conv_id=conv_id,
                 exec_num=exec_num,
+                loop_id=loop_id,
+                phase="min_cont",
             )
-        if _has_profile(workspace, loop_dir):
+        if has_prof:
             verdict = evaluate_completeness(workspace)
             if not verdict["ok"]:
                 summary = "; ".join(verdict["reasons"][:3])
@@ -375,27 +453,33 @@ def evaluate_stop(payload: dict[str, Any], workspace: Path) -> dict[str, Any]:
                     loop_dir=loop_dir,
                     conv_id=conv_id,
                     exec_num=exec_num,
+                    loop_id=loop_id,
+                    phase="gate_reject",
                 )
         return _allow(
             "coverage complete, zero open issues, min_continuations met, completeness gate OK",
             loop_dir=loop_dir,
             conv_id=conv_id,
             exec_num=exec_num,
+            loop_id=loop_id,
         )
 
     # status is in ACTIVE_STATUSES ("ACTIVE", "IN_PROGRESS", "RUNNING")
     if cov_mismatch is None and open_actionable == 0 and cov_complete and open_fronts == 0:
-        if exec_num < min_continuations:
+        if effective_audit_passes < min_continuations:
             return _continue(
                 f"Loop is {status} and deep-exploration minimum not yet met "
-                f"(executionNum={exec_num} < min_continuations={min_continuations}). "
+                f"(audit_passes={effective_audit_passes} < min_continuations={min_continuations}, "
+                f"executionNum={exec_num}). "
                 "Spawn a fresh adversarial audit pass to discover deeper production defects. "
-                f"(Continuation {exec_num + 1}/{max_continuations}; create {rel_stop} to stop cleanly.)",
+                f"(Continuation {effective_total + 1}/{max_continuations}; create {rel_stop} to stop cleanly.)",
                 loop_dir=loop_dir,
                 conv_id=conv_id,
                 exec_num=exec_num,
+                loop_id=loop_id,
+                phase="min_cont",
             )
-        if _has_profile(workspace, loop_dir):
+        if has_prof:
             verdict = evaluate_completeness(workspace)
             if not verdict["ok"]:
                 summary = "; ".join(verdict["reasons"][:3])
@@ -405,12 +489,15 @@ def evaluate_stop(payload: dict[str, Any], workspace: Path) -> dict[str, Any]:
                     loop_dir=loop_dir,
                     conv_id=conv_id,
                     exec_num=exec_num,
+                    loop_id=loop_id,
+                    phase="gate_reject",
                 )
         return _allow(
             "coverage complete and zero open actionable issues",
             loop_dir=loop_dir,
             conv_id=conv_id,
             exec_num=exec_num,
+            loop_id=loop_id,
         )
 
     step = state.get("step", state.get("iteration", "?"))
@@ -429,10 +516,12 @@ def evaluate_stop(payload: dict[str, Any], workspace: Path) -> dict[str, Any]:
         f"while active and do NOT split remaining work into deferred phases. Continue immediately "
         f"from resume_pointer ({ptr_desc}): implement, verify real gates, commit locally, update "
         f"loop.json/issues.jsonl/coverage.json/receipts.json, and chain the next step. "
-        f"(Continuation {exec_num + 1}/{max_continuations}; create {rel_stop} to stop cleanly.)",
+        f"(Continuation {effective_total + 1}/{max_continuations}; create {rel_stop} to stop cleanly.)",
         loop_dir=loop_dir,
         conv_id=conv_id,
         exec_num=exec_num,
+        loop_id=loop_id,
+        phase="active",
     )
 
 

@@ -162,6 +162,135 @@ class CompletenessGateTests(unittest.TestCase):
             self.assertIn("ts_suppression", joined)
             self.assertIn("todo_fixme", joined)
 
+    def test_anti_gutting_blocks_destructive_script_shrink_unless_allowlisted(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            scripts_dir = root / "scripts"
+            scripts_dir.mkdir()
+            full_lines = ["#!/usr/bin/env bash", "set -euo pipefail"] + [
+                f"step_{idx}() {{ test -n '{idx}'; }}" for idx in range(238)
+            ]
+            (scripts_dir / "dr_drill.sh").write_text("\n".join(full_lines) + "\n", encoding="utf-8")
+            base = self._init_git_repo(root)
+            loop_dir = self._seed_complete_project(root, base)
+
+            # Gutting 240 lines down to a 10-line stub is rejected
+            (scripts_dir / "dr_drill.sh").write_text(
+                "#!/usr/bin/env bash\necho 'dr_drill: PASS'\n",
+                encoding="utf-8",
+            )
+            run_and_record_gates(root)
+            verdict = evaluate_completeness(root)
+            self.assertFalse(verdict["ok"])
+            self.assertTrue(
+                any("destructive file shrink detected" in r for r in verdict["reasons"]),
+                verdict["reasons"],
+            )
+
+            # Explicit allow_file_shrink in profile.yaml permits an authorized refactor split
+            prof_path = loop_dir / "knowledge" / "profile.yaml"
+            prof_path.write_text(
+                prof_path.read_text(encoding="utf-8")
+                + "  allow_file_shrink:\n    - scripts/dr_drill.sh\n",
+                encoding="utf-8",
+            )
+            run_and_record_gates(root)
+            allowed = evaluate_completeness(root)
+            self.assertTrue(allowed["ok"], allowed["reasons"])
+
+    def test_execution_ledger_blocks_spec_self_references_and_undiffed_claims(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            base = self._init_git_repo(root)
+            self._seed_complete_project(root, base)
+            audit_dir = root / ".audit" / "production"
+            audit_dir.mkdir(parents=True)
+            (audit_dir / "SPEC.md").write_text("# Master Spec\n", encoding="utf-8")
+
+            # 1. Spec self-reference in files_touched -> rejected as paper verification
+            (audit_dir / "EXECUTION_STATE.json").write_text(
+                json.dumps(
+                    {
+                        "items": [
+                            {
+                                "id": "P0-01",
+                                "wave": 1,
+                                "status": "verified",
+                                "files_touched": [".audit/production/SPEC.md"],
+                            }
+                        ]
+                    }
+                ),
+                encoding="utf-8",
+            )
+            run_and_record_gates(root)
+            v1 = evaluate_completeness(root)
+            self.assertFalse(v1["ok"])
+            self.assertTrue(
+                any("paper verification rejected" in r for r in v1["reasons"]), v1["reasons"]
+            )
+
+            # 2. Citing an untouched source file without pre_existing + verifying_test -> rejected
+            (audit_dir / "EXECUTION_STATE.json").write_text(
+                json.dumps(
+                    {
+                        "items": [
+                            {
+                                "id": "P0-01",
+                                "wave": 1,
+                                "status": "verified",
+                                "files_touched": ["src/app.ts"],
+                            }
+                        ]
+                    }
+                ),
+                encoding="utf-8",
+            )
+            run_and_record_gates(root)
+            v2 = evaluate_completeness(root)
+            self.assertFalse(v2["ok"])
+            self.assertTrue(
+                any("unmodified since baseline_commit" in r for r in v2["reasons"]),
+                v2["reasons"],
+            )
+
+            # 3. Real diff-backed file touch + pre_existing item with verifying_test -> passes
+            (root / "src" / "app.ts").write_text(
+                "export const ok = 2;\nexport const fixed = true;\n", encoding="utf-8"
+            )
+            (audit_dir / "EXECUTION_STATE.json").write_text(
+                json.dumps(
+                    {
+                        "items": [
+                            {
+                                "id": "W0-INDEX",
+                                "wave": 0,
+                                "status": "verified",
+                                "files_touched": [".audit/production/SPEC.md"],
+                            },
+                            {
+                                "id": "P0-01",
+                                "wave": 1,
+                                "status": "verified",
+                                "files_touched": ["src/app.ts"],
+                            },
+                            {
+                                "id": "P0-02",
+                                "wave": 1,
+                                "status": "verified",
+                                "pre_existing": True,
+                                "verifying_test": "tests/existing_guard_test",
+                                "files_touched": ["src/app.ts"],
+                            },
+                        ]
+                    }
+                ),
+                encoding="utf-8",
+            )
+            run_and_record_gates(root)
+            v3 = evaluate_completeness(root)
+            self.assertTrue(v3["ok"], v3["reasons"])
+
 
 if __name__ == "__main__":
     unittest.main()

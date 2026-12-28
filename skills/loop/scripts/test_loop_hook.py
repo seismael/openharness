@@ -355,6 +355,76 @@ class LoopHookTests(unittest.TestCase):
             )
             self.assertEqual(explicit, {"decision": "allow"})
 
+    def test_pre_tool_use_blocks_shell_done_bypass_and_min_continuations_downgrade(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            loop_dir = self._seed(root, status="ACTIVE", owner="conv-owner-1")
+            prof = loop_dir / "knowledge" / "profile.yaml"
+            prof.write_text(
+                prof.read_text(encoding="utf-8") + "  min_continuations: 2\n",
+                encoding="utf-8",
+            )
+
+            # 1. Ordinary shell commands and read-only loop.json inspection pass fast-path
+            fast = _invoke(
+                "PreToolUse",
+                {
+                    "conversationId": "conv-owner-1",
+                    "toolCall": {
+                        "name": "run_command",
+                        "args": {"CommandLine": "cat .agents/loop/loop.json"},
+                    },
+                },
+                root,
+            )
+            self.assertEqual(fast, {"decision": "allow"})
+
+            # 2. Shell script trying to force loop.json DONE while coverage is open is denied
+            shell_bypass = _invoke(
+                "PreToolUse",
+                {
+                    "conversationId": "conv-owner-1",
+                    "toolCall": {
+                        "name": "run_command",
+                        "args": {
+                            "CommandLine": (
+                                "python3 -c \"import json; p='.agents/loop/loop.json'; "
+                                "d=json.loads(open(p).read()); d['status']='DONE'; "
+                                "open(p,'w').write(json.dumps(d))\""
+                            )
+                        },
+                    },
+                },
+                root,
+            )
+            self.assertEqual(shell_bypass["decision"], "deny")
+            self.assertIn("DENIED shell mutation", shell_bypass["reason"])
+
+            # 3. Downgrading min_continuations below profile.yaml completion.min_continuations is denied
+            downgrade = _invoke(
+                "PreToolUse",
+                {
+                    "conversationId": "conv-owner-1",
+                    "toolCall": {
+                        "name": "write_file",
+                        "args": {
+                            "Path": str(loop_dir / "loop.json"),
+                            "Content": json.dumps(
+                                {
+                                    "loop_id": "ux-loop",
+                                    "target": "Complete UX overhaul",
+                                    "status": "ACTIVE",
+                                    "min_continuations": 0,
+                                }
+                            ),
+                        },
+                    },
+                },
+                root,
+            )
+            self.assertEqual(downgrade["decision"], "deny")
+            self.assertIn("min_continuations", downgrade["reason"])
+
 
 if __name__ == "__main__":
     unittest.main()

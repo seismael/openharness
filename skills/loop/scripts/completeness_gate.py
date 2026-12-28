@@ -271,13 +271,7 @@ def run_and_record_gates(
     return (0 if payload["ok"] else 1), payload
 
 
-def scan_diff_hygiene(project_dir: Path, baseline_commit: str | None) -> list[str]:
-    """Scan added production lines since baseline_commit (or HEAD) for forbidden markers."""
-    violations: list[str] = []
-    if not (project_dir / ".git").exists():
-        return violations
-
-    rev_range: list[str] = ["HEAD"]
+def _resolve_git_rev_range(project_dir: Path, baseline_commit: str | None) -> list[str]:
     if baseline_commit and re.fullmatch(r"[0-9a-fA-F]{6,40}", baseline_commit):
         chk = subprocess.run(
             ["git", "cat-file", "-e", f"{baseline_commit}^{{commit}}"],
@@ -287,47 +281,264 @@ def scan_diff_hygiene(project_dir: Path, baseline_commit: str | None) -> list[st
             check=False,
         )
         if chk.returncode == 0:
-            rev_range = [baseline_commit]
+            return [baseline_commit]
+    return ["HEAD"]
 
-    try:
-        proc = subprocess.run(
-            ["git", "diff", "--unified=0", "--no-color", *rev_range],
-            cwd=str(project_dir),
-            capture_output=True,
-            text=True,
-            encoding="utf-8",
-            errors="replace",
-            timeout=15,
-            check=False,
-        )
-    except (OSError, subprocess.SubprocessError):
+
+def scan_diff_hygiene(
+    project_dir: Path,
+    baseline_commit: str | None,
+    *,
+    forbid_markers: bool = True,
+    forbid_destructive_shrink: bool = True,
+    allow_file_shrink: list[str] | None = None,
+) -> list[str]:
+    """Scan production diff since baseline_commit for forbidden markers and gutted files."""
+    violations: list[str] = []
+    if not (project_dir / ".git").exists():
         return violations
 
-    if proc.returncode != 0:
-        return violations
+    rev_range = _resolve_git_rev_range(project_dir, baseline_commit)
 
-    current_file = ""
-    skip_file = False
-    for line in proc.stdout.splitlines():
-        if line.startswith("+++ b/"):
-            current_file = line[6:].strip()
-            skip_file = (
-                not current_file
-                or current_file.startswith((".agents/", ".loop/", "docs/"))
-                or current_file.endswith((".md", ".json", ".lock", ".yaml", ".yml", ".txt"))
-                or bool(TEST_PATH_PATTERN.search(current_file))
+    if forbid_markers:
+        try:
+            proc = subprocess.run(
+                ["git", "diff", "--unified=0", "--no-color", *rev_range],
+                cwd=str(project_dir),
+                capture_output=True,
+                text=True,
+                encoding="utf-8",
+                errors="replace",
+                timeout=15,
+                check=False,
             )
-            continue
-        if skip_file or not line.startswith("+") or line.startswith("+++"):
-            continue
-        added = line[1:]
-        for label, pattern in FORBIDDEN_DIFF_MARKERS:
-            if pattern.search(added):
-                snippet = added.strip()[:90]
-                violations.append(f"{current_file}: forbidden {label} in added line ({snippet})")
-                if len(violations) >= 10:
-                    return violations
+        except (OSError, subprocess.SubprocessError):
+            proc = None
+
+        if proc is not None and proc.returncode == 0:
+            current_file = ""
+            skip_file = False
+            for line in proc.stdout.splitlines():
+                if line.startswith("+++ b/"):
+                    current_file = line[6:].strip()
+                    skip_file = (
+                        not current_file
+                        or current_file.startswith((".agents/", ".loop/", "docs/"))
+                        or current_file.endswith((".md", ".json", ".lock", ".yaml", ".yml", ".txt"))
+                        or bool(TEST_PATH_PATTERN.search(current_file))
+                    )
+                    continue
+                if skip_file or not line.startswith("+") or line.startswith("+++"):
+                    continue
+                added = line[1:]
+                for label, pattern in FORBIDDEN_DIFF_MARKERS:
+                    if pattern.search(added):
+                        snippet = added.strip()[:90]
+                        violations.append(
+                            f"{current_file}: forbidden {label} in added line ({snippet})"
+                        )
+                        if len(violations) >= 10:
+                            return violations
+
+    if forbid_destructive_shrink:
+        allowed = [str(item).strip() for item in (allow_file_shrink or []) if str(item).strip()]
+        try:
+            numstat = subprocess.run(
+                ["git", "diff", "--numstat", "--no-renames", *rev_range],
+                cwd=str(project_dir),
+                capture_output=True,
+                text=True,
+                encoding="utf-8",
+                errors="replace",
+                timeout=15,
+                check=False,
+            )
+        except (OSError, subprocess.SubprocessError):
+            numstat = None
+
+        if numstat is not None and numstat.returncode == 0:
+            for row in numstat.stdout.splitlines():
+                parts = row.split("\t", 2)
+                if len(parts) != 3 or parts[0] == "-" or parts[1] == "-":
+                    continue
+                try:
+                    added_n = int(parts[0])
+                    deleted_n = int(parts[1])
+                except ValueError:
+                    continue
+                rel_path = parts[2].strip()
+                if (
+                    not rel_path
+                    or rel_path.startswith((".agents/", ".loop/", ".audit/", "docs/"))
+                    or rel_path.endswith(
+                        (".md", ".json", ".lock", ".yaml", ".yml", ".txt", ".snap", ".svg")
+                    )
+                ):
+                    continue
+                if any(
+                    rel_path == pat or rel_path.startswith(pat.rstrip("/") + "/") for pat in allowed
+                ):
+                    continue
+                disk_file = project_dir / rel_path
+                if not disk_file.is_file():
+                    continue
+                net_removed = deleted_n - added_n
+                if net_removed < 60:
+                    continue
+                try:
+                    current_lines = len(
+                        disk_file.read_text(encoding="utf-8", errors="replace").splitlines()
+                    )
+                except OSError:
+                    continue
+                orig_lines = current_lines + net_removed
+                if orig_lines >= 80 and current_lines * 100 <= orig_lines * 30:
+                    violations.append(
+                        f"{rel_path}: destructive file shrink detected ({orig_lines} -> {current_lines} lines, "
+                        f"-{net_removed} net; restore full implementation or authorize split in "
+                        "profile.yaml completion.allow_file_shrink)"
+                    )
+                    if len(violations) >= 10:
+                        return violations
     return violations
+
+
+def verify_execution_ledger(
+    project_dir: Path,
+    baseline_commit: str | None,
+    comp_dict: dict[str, Any],
+) -> list[str]:
+    """Reject incomplete or spec-self-referential ('paper-verified') execution ledgers."""
+    ledger_cfg = comp_dict.get("execution_ledger", "auto")
+    if ledger_cfg is False:
+        return []
+
+    ledger_path: Path | None = None
+    if isinstance(ledger_cfg, str) and ledger_cfg.strip() and ledger_cfg.strip() != "auto":
+        ledger_path = project_dir / ledger_cfg.strip()
+        if not ledger_path.is_file():
+            return [f"Missing declared execution_ledger {ledger_cfg.strip()}"]
+    else:
+        for cand_rel in (
+            ".agents/loop/execution_state.json",
+            ".audit/production/EXECUTION_STATE.json",
+        ):
+            cand = project_dir / cand_rel
+            if cand.is_file():
+                ledger_path = cand
+                break
+
+    if ledger_path is None:
+        return []
+
+    rel_label = str(ledger_path.relative_to(project_dir))
+    try:
+        data = json.loads(ledger_path.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError) as exc:
+        return [f"{rel_label}: invalid JSON ({exc})"]
+    if not isinstance(data, dict) or not isinstance(data.get("items"), list):
+        return [f"{rel_label}: root must contain an 'items' list"]
+
+    items = data["items"]
+    if not items:
+        return [f"{rel_label}: 'items' list is empty"]
+
+    changed_files: set[str] = set()
+    require_diff = comp_dict.get("require_diff_backed_ledger", True) is not False
+    has_baseline_diff = False
+    if require_diff and (project_dir / ".git").exists() and baseline_commit:
+        rev_range = _resolve_git_rev_range(project_dir, baseline_commit)
+        if rev_range != ["HEAD"]:
+            try:
+                proc = subprocess.run(
+                    ["git", "diff", "--name-only", *rev_range],
+                    cwd=str(project_dir),
+                    capture_output=True,
+                    text=True,
+                    timeout=10,
+                    check=False,
+                )
+                if proc.returncode == 0:
+                    has_baseline_diff = True
+                    changed_files = {p.strip() for p in proc.stdout.splitlines() if p.strip()}
+            except (OSError, subprocess.SubprocessError):
+                pass
+
+    unverified_ids: list[str] = []
+    paper_ids: list[str] = []
+    undiffed_ids: list[str] = []
+    missing_paths: list[str] = []
+
+    for row in items:
+        if not isinstance(row, dict):
+            continue
+        item_id = str(row.get("id") or "?").strip()
+        status = str(row.get("status") or "").strip().lower()
+        if status not in {"verified", "done", "completed", "not_applicable"}:
+            unverified_ids.append(f"{item_id}({status or 'unset'})")
+            continue
+        if status == "not_applicable":
+            continue
+
+        wave = row.get("wave")
+        kind = str(row.get("kind") or row.get("category") or "").strip().lower()
+        if wave == 0 or kind in {"index", "meta", "ledger"}:
+            continue
+
+        touched = row.get("files_touched")
+        if not isinstance(touched, list) or not touched:
+            paper_ids.append(f"{item_id}(empty files_touched)")
+            continue
+
+        norm_paths: list[str] = []
+        for raw_p in touched:
+            if not isinstance(raw_p, str) or not raw_p.strip():
+                continue
+            rel_p = raw_p.strip().lstrip("./")
+            norm_paths.append(rel_p)
+            if not (project_dir / rel_p).exists():
+                missing_paths.append(f"{item_id}:{rel_p}")
+
+        real_impl_paths = [
+            p for p in norm_paths if not p.startswith((".audit/", ".agents/", ".loop/"))
+        ]
+        if not real_impl_paths:
+            paper_ids.append(item_id)
+            continue
+
+        is_doc_item = kind in {"doc", "docs", "documentation"} or item_id.upper().startswith("DOC")
+        if not is_doc_item and all(p.endswith(".md") for p in real_impl_paths):
+            paper_ids.append(f"{item_id}(markdown-only)")
+            continue
+
+        if has_baseline_diff:
+            pre_existing = row.get("pre_existing") is True and bool(
+                str(row.get("verifying_test") or "").strip()
+            )
+            if not pre_existing and not any(p in changed_files for p in real_impl_paths):
+                undiffed_ids.append(item_id)
+
+    errors: list[str] = []
+    if unverified_ids:
+        errors.append(
+            f"{rel_label}: {len(unverified_ids)} unverified item(s): {', '.join(unverified_ids[:6])}"
+        )
+    if missing_paths:
+        errors.append(
+            f"{rel_label}: non-existent files_touched path(s): {', '.join(missing_paths[:5])}"
+        )
+    if paper_ids:
+        errors.append(
+            f"{rel_label}: {len(paper_ids)} item(s) lack real non-.audit source/test files in "
+            f"files_touched (paper verification rejected): {', '.join(paper_ids[:6])}"
+        )
+    if undiffed_ids:
+        errors.append(
+            f"{rel_label}: {len(undiffed_ids)} item(s) cite only files unmodified since "
+            "baseline_commit without pre_existing=true + verifying_test: "
+            + ", ".join(undiffed_ids[:6])
+        )
+    return errors
 
 
 def evaluate_completeness(project_dir: Path) -> dict[str, Any]:
@@ -478,7 +689,8 @@ def evaluate_completeness(project_dir: Path) -> dict[str, Any]:
                         reasons.append(
                             f"Stale receipts.json: loop_id={rdata.get('loop_id')!r} != {loop_id!r}"
                         )
-                    recorded = rdata.get("gates") if isinstance(rdata.get("gates"), dict) else {}
+                    gates_raw = rdata.get("gates")
+                    recorded: dict[str, Any] = gates_raw if isinstance(gates_raw, dict) else {}
                     missing_or_failed: list[str] = []
                     for gid, gcmd in exec_gates.items():
                         entry = recorded.get(gid)
@@ -495,13 +707,27 @@ def evaluate_completeness(project_dir: Path) -> dict[str, Any]:
                             + ", ".join(missing_or_failed)
                         )
 
-        # 6. Diff hygiene scan
-        if forbid_markers:
-            baseline = state.get("baseline_commit")
+        # 6. Diff hygiene & anti-gutting scan + execution ledger audit
+        forbid_shrink = comp_dict.get("forbid_destructive_shrink", True) is not False
+        raw_allow_shrink = comp_dict.get("allow_file_shrink")
+        allow_shrink = (
+            [str(x) for x in raw_allow_shrink if isinstance(x, str)]
+            if isinstance(raw_allow_shrink, list)
+            else None
+        )
+        baseline = state.get("baseline_commit")
+        baseline_str = str(baseline) if isinstance(baseline, str) else None
+        if forbid_markers or forbid_shrink:
             hygiene_issues = scan_diff_hygiene(
-                project_dir, str(baseline) if isinstance(baseline, str) else None
+                project_dir,
+                baseline_str,
+                forbid_markers=forbid_markers,
+                forbid_destructive_shrink=forbid_shrink,
+                allow_file_shrink=allow_shrink,
             )
             reasons.extend(hygiene_issues)
+
+        reasons.extend(verify_execution_ledger(project_dir, baseline_str, comp_dict))
 
     return {
         "ok": len(reasons) == 0,

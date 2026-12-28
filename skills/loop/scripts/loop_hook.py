@@ -38,6 +38,7 @@ from completeness_gate import (  # noqa: E402
     COMPLETION_STATUSES,
     evaluate_completeness,
     find_loop_dir,
+    load_profile,
 )
 from stop_guard import (  # noqa: E402
     _count_open_actionable_issues,
@@ -53,6 +54,11 @@ STOP_INTENT_RE = re.compile(
     re.IGNORECASE,
 )
 PHASED_FRONT_RE = re.compile(r"^(?:phase|stage|milestone)[_-]?\d+(?:$|[^0-9a-zA-Z])", re.IGNORECASE)
+SHELL_DONE_RE = re.compile(r"""["']?(?:DONE|COMPLETED)["']?""", re.IGNORECASE)
+SHELL_MUTATOR_RE = re.compile(
+    r"(?:\b(?:python3?|jq|sed|perl|node|ruby|tee|cp|mv)\b|>|<<)",
+    re.IGNORECASE,
+)
 
 
 def _is_explicit_loop_activation(user_input: str) -> bool:
@@ -94,6 +100,7 @@ def handle_pre_invocation(payload: dict[str, Any], workspace: Path) -> dict[str,
 
     mutated = False
     removed_stop = False
+    archived_prev = False
 
     if explicit_loop:
         stop_file = loop_dir / "STOP"
@@ -125,6 +132,7 @@ def handle_pre_invocation(payload: dict[str, Any], workspace: Path) -> dict[str,
             except OSError:
                 pass
             new_loop_id = f"{prev_loop_id}-{ts_compact.lower()}"
+            archived_prev = True
             state["previous_loop_id"] = prev_loop_id
             state["loop_id"] = new_loop_id
             state["status"] = "ACTIVE"
@@ -178,8 +186,10 @@ def handle_pre_invocation(payload: dict[str, Any], workspace: Path) -> dict[str,
                 "ts": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
                 "event": "PreInvocation",
                 "conversation_id": conv_id[:12],
+                "loop_id": str(state.get("loop_id") or ""),
                 "removed_stale_stop": removed_stop,
                 "bound_owner": mutated,
+                "archived_previous_loop": archived_prev,
             },
         )
 
@@ -304,6 +314,57 @@ def handle_pre_tool_use(payload: dict[str, Any], workspace: Path) -> dict[str, A
             }
         return {"decision": "allow"}
 
+    if tool_name == "run_command":
+        cmd = str(args.get("CommandLine") or "")
+        if "loop.json" not in cmd:
+            return {"decision": "allow"}
+        if not SHELL_MUTATOR_RE.search(cmd) or not SHELL_DONE_RE.search(cmd):
+            return {"decision": "allow"}
+        loop_dir = find_loop_dir(workspace)
+        if loop_dir is None:
+            return {"decision": "allow"}
+        conv_id = str(payload.get("conversationId") or "").strip()
+        try:
+            existing = json.loads((loop_dir / "loop.json").read_text(encoding="utf-8"))
+        except (OSError, json.JSONDecodeError):
+            existing = {}
+        if isinstance(existing, dict):
+            existing_owner = str(existing.get("owner_conversation_id") or "").strip()
+            existing_status = str(existing.get("status") or "").strip().upper()
+            if (
+                existing_owner
+                and conv_id
+                and existing_owner != conv_id
+                and existing_status in ACTIVE_STATUSES
+            ):
+                return {
+                    "decision": "deny",
+                    "reason": (
+                        f"Blocked cross-session shell write to active loop.json owned by "
+                        f"conversation {existing_owner[:8]} (current={conv_id[:8]})."
+                    ),
+                }
+        verdict = evaluate_completeness(workspace)
+        if not verdict["ok"]:
+            details = "; ".join(verdict["reasons"][:4])
+            reason = (
+                f"Completeness gate DENIED shell mutation of loop.json to DONE/COMPLETED: "
+                f"{details}. Keep status='ACTIVE', finish all remaining requirements/gates, "
+                "and run `completeness_gate.py --project-dir . --run-gates` before marking DONE."
+            )
+            append_hook_event(
+                loop_dir,
+                {
+                    "ts": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
+                    "event": "PreToolUse",
+                    "decision": "deny",
+                    "reason": reason[:200],
+                    "conversation_id": conv_id[:12],
+                },
+            )
+            return {"decision": "deny", "reason": reason}
+        return {"decision": "allow"}
+
     if tool_name not in {"write_file", "edit_file"}:
         return {"decision": "allow"}
 
@@ -369,12 +430,29 @@ def handle_pre_tool_use(payload: dict[str, Any], workspace: Path) -> dict[str, A
             )
             return {"decision": "deny", "reason": reason}
 
+    # Reject downgrading min_continuations below profile.yaml completion.min_continuations
+    project_root = loop_dir.parent.parent if loop_dir.parent.name == ".agents" else loop_dir.parent
+    raw_prop_min = proposed.get("min_continuations")
+    if isinstance(raw_prop_min, int) and not isinstance(raw_prop_min, bool):
+        profile, _ = load_profile(project_root, loop_dir)
+        if isinstance(profile, dict) and isinstance(profile.get("completion"), dict):
+            prof_min = profile["completion"].get("min_continuations")
+            if (
+                isinstance(prof_min, int)
+                and not isinstance(prof_min, bool)
+                and raw_prop_min < prof_min
+            ):
+                return {
+                    "decision": "deny",
+                    "reason": (
+                        f"Cannot downgrade loop.json min_continuations={raw_prop_min} below "
+                        f"profile.yaml completion.min_continuations={prof_min}."
+                    ),
+                }
+
     # Gate premature DONE / COMPLETED writes before they hit disk
     proposed_status = str(proposed.get("status") or "").strip().upper()
     if proposed_status in COMPLETION_STATUSES:
-        project_root = (
-            loop_dir.parent.parent if loop_dir.parent.name == ".agents" else loop_dir.parent
-        )
         verdict = evaluate_completeness(project_root)
         if not verdict["ok"]:
             details = "; ".join(verdict["reasons"][:4])

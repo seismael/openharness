@@ -451,6 +451,88 @@ class StopGuardTests(unittest.TestCase):
             res = _run_hook({"executionNum": 5, "fullyIdle": True}, root)
             self.assertEqual(res, {"decision": "allow_stop"})
 
+    def test_reactive_wakeup_execution_num_zero_advances_via_durable_hook_events(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            loop_dir = _seed_loop(
+                root,
+                {
+                    "loop_id": "active-ga-loop",
+                    "target": "ship full platform",
+                    "metric": "errors",
+                    "predicate": "errors == 0",
+                    "status": "DONE",
+                    "step": 30,
+                    "min_continuations": 0,
+                },
+                complete=True,
+                issues=[],
+            )
+            (loop_dir / "coverage.json").write_text(
+                json.dumps(
+                    {
+                        "loop_id": "active-ga-loop",
+                        "complete": True,
+                        "fronts": {"core": {"status": "VERIFIED_SOUND"}},
+                    }
+                ),
+                encoding="utf-8",
+            )
+            (loop_dir / "env.json").write_text(
+                json.dumps(
+                    {"loop_dir": ".agents/loop", "python_bin": "python3", "test_cmd": "true"}
+                ),
+                encoding="utf-8",
+            )
+            knowledge_dir = loop_dir / "knowledge"
+            knowledge_dir.mkdir(parents=True, exist_ok=True)
+            # profile.yaml enforces min_continuations=2 even if loop.json tried 0
+            (knowledge_dir / "profile.yaml").write_text(
+                "schema: loop.profile.v1\n"
+                "project: test\n"
+                "target: ship full platform\n"
+                "metric: errors\n"
+                "paths:\n  root: .\n"
+                "boundaries:\n  push: false\n"
+                "pipeline:\n  test: true\n"
+                "gates:\n  tests: true\n"
+                "completion:\n  predicate: errors == 0\n  min_continuations: 2\n",
+                encoding="utf-8",
+            )
+            # Seed a stale continue event from an older loop_id (must NOT count)
+            (loop_dir / "hook_events.jsonl").write_text(
+                json.dumps(
+                    {
+                        "ts": "2026-01-01T00:00:00Z",
+                        "event": "Stop",
+                        "decision": "continue",
+                        "phase": "min_cont",
+                        "loop_id": "older-loop",
+                        "reason": "deep-exploration minimum not yet met",
+                    }
+                )
+                + "\n",
+                encoding="utf-8",
+            )
+
+            # Pass 1: Antigravity sends executionNum=0 -> requires audit pass 1 of 2
+            r1 = _run_hook({"executionNum": 0, "fullyIdle": True}, root)
+            self.assertEqual(r1["decision"], "continue")
+            self.assertIn("audit_passes=0 < min_continuations=2", r1["reason"])
+
+            # Subagent runs (`fullyIdle=False` -> allow_stop) and reactive wakeup resets executionNum=0
+            idle_wait = _run_hook({"executionNum": 0, "fullyIdle": False}, root)
+            self.assertEqual(idle_wait, {"decision": "allow_stop"})
+
+            # Pass 2: executionNum is STILL 0 after reactive wakeup, but durable audit_passes=1
+            r2 = _run_hook({"executionNum": 0, "fullyIdle": True}, root)
+            self.assertEqual(r2["decision"], "continue")
+            self.assertIn("audit_passes=1 < min_continuations=2", r2["reason"])
+
+            # Pass 3: after second subagent audit wakeup (executionNum=0), audit_passes=2 >= 2 -> allow_stop!
+            r3 = _run_hook({"executionNum": 0, "fullyIdle": True}, root)
+            self.assertEqual(r3, {"decision": "allow_stop"})
+
 
 if __name__ == "__main__":
     unittest.main()
