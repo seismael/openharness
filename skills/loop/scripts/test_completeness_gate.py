@@ -291,6 +291,49 @@ class CompletenessGateTests(unittest.TestCase):
                 encoding="utf-8",
             )
             subprocess.run(["git", "add", ".github/workflows/ci.yml"], cwd=str(root), check=True)
+            # Snapshot backup file must be ignored by auto-discovery, while EXECUTION_STATE_02.json is enforced
+            (audit_dir / "EXECUTION_STATE_AUDIT01.snapshot.json").write_text(
+                json.dumps({"items": [{"id": "OLD", "wave": 1, "status": "open"}]}),
+                encoding="utf-8",
+            )
+            (audit_dir / "EXECUTION_STATE_02.json").write_text(
+                json.dumps(
+                    {
+                        "items": [
+                            {
+                                "id": "A09-01",
+                                "wave": 1,
+                                "status": "open",
+                                "files_touched": ["src/app.ts"],
+                            }
+                        ]
+                    }
+                ),
+                encoding="utf-8",
+            )
+            run_and_record_gates(root)
+            v_multi_fail = evaluate_completeness(root)
+            self.assertFalse(v_multi_fail["ok"])
+            self.assertTrue(
+                any("EXECUTION_STATE_02.json" in r for r in v_multi_fail["reasons"]),
+                v_multi_fail["reasons"],
+            )
+
+            (audit_dir / "EXECUTION_STATE_02.json").write_text(
+                json.dumps(
+                    {
+                        "items": [
+                            {
+                                "id": "A09-01",
+                                "wave": 1,
+                                "status": "verified",
+                                "files_touched": ["src/app.ts"],
+                            }
+                        ]
+                    }
+                ),
+                encoding="utf-8",
+            )
             run_and_record_gates(root)
             v3 = evaluate_completeness(root)
             self.assertTrue(v3["ok"], v3["reasons"])

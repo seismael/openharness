@@ -403,34 +403,12 @@ def scan_diff_hygiene(
     return violations
 
 
-def verify_execution_ledger(
+def _verify_single_execution_ledger(
     project_dir: Path,
+    ledger_path: Path,
     baseline_commit: str | None,
     comp_dict: dict[str, Any],
 ) -> list[str]:
-    """Reject incomplete or spec-self-referential ('paper-verified') execution ledgers."""
-    ledger_cfg = comp_dict.get("execution_ledger", "auto")
-    if ledger_cfg is False:
-        return []
-
-    ledger_path: Path | None = None
-    if isinstance(ledger_cfg, str) and ledger_cfg.strip() and ledger_cfg.strip() != "auto":
-        ledger_path = project_dir / ledger_cfg.strip()
-        if not ledger_path.is_file():
-            return [f"Missing declared execution_ledger {ledger_cfg.strip()}"]
-    else:
-        for cand_rel in (
-            ".agents/loop/execution_state.json",
-            ".audit/production/EXECUTION_STATE.json",
-        ):
-            cand = project_dir / cand_rel
-            if cand.is_file():
-                ledger_path = cand
-                break
-
-    if ledger_path is None:
-        return []
-
     rel_label = str(ledger_path.relative_to(project_dir))
     try:
         data = json.loads(ledger_path.read_text(encoding="utf-8"))
@@ -537,6 +515,52 @@ def verify_execution_ledger(
             f"{rel_label}: {len(undiffed_ids)} item(s) cite only files unmodified since "
             "baseline_commit without pre_existing=true + verifying_test: "
             + ", ".join(undiffed_ids[:6])
+        )
+    return errors
+
+
+def verify_execution_ledger(
+    project_dir: Path,
+    baseline_commit: str | None,
+    comp_dict: dict[str, Any],
+) -> list[str]:
+    """Reject incomplete or spec-self-referential ('paper-verified') execution ledgers."""
+    ledger_cfg = comp_dict.get("execution_ledger", "auto")
+    if ledger_cfg is False:
+        return []
+
+    ledger_paths: list[Path] = []
+    errors: list[str] = []
+    if isinstance(ledger_cfg, list):
+        for entry in ledger_cfg:
+            if isinstance(entry, str) and entry.strip():
+                cand = project_dir / entry.strip()
+                if not cand.is_file():
+                    errors.append(f"Missing declared execution_ledger {entry.strip()}")
+                else:
+                    ledger_paths.append(cand)
+    elif isinstance(ledger_cfg, str) and ledger_cfg.strip() and ledger_cfg.strip() != "auto":
+        cand = project_dir / ledger_cfg.strip()
+        if not cand.is_file():
+            return [f"Missing declared execution_ledger {ledger_cfg.strip()}"]
+        ledger_paths.append(cand)
+    else:
+        for rel_dir, prefix in (
+            (".agents/loop", "execution_state"),
+            (".audit/production", "EXECUTION_STATE"),
+        ):
+            dpath = project_dir / rel_dir
+            if not dpath.is_dir():
+                continue
+            for cand in sorted(dpath.glob(f"{prefix}*.json")):
+                low = cand.name.lower()
+                if ".snapshot." in low or ".bak." in low or low.endswith("_snapshot.json"):
+                    continue
+                ledger_paths.append(cand)
+
+    for lpath in ledger_paths:
+        errors.extend(
+            _verify_single_execution_ledger(project_dir, lpath, baseline_commit, comp_dict)
         )
     return errors
 
