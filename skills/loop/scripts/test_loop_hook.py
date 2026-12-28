@@ -227,6 +227,87 @@ class LoopHookTests(unittest.TestCase):
             )
             self.assertEqual(allowed, {"decision": "allow"})
 
+    def test_pre_tool_use_routes_inherit_subagents_to_helium_and_architect_to_carbon_medium(
+        self,
+    ) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            # 1. Routine research/verifier subagent with omitted or 'inherit' Model -> Helium (Medium)
+            worker = _invoke(
+                "PreToolUse",
+                {
+                    "toolCall": {
+                        "name": "invoke_subagent",
+                        "args": {
+                            "TypeName": "research",
+                            "Role": "Codebase Researcher",
+                            "Model": "inherit",
+                            "Prompt": "Find callers",
+                        },
+                    }
+                },
+                root,
+            )
+            self.assertEqual(
+                worker,
+                {"decision": "allow", "overwrite": {"Model": "Gemini Helium (Medium)"}},
+            )
+
+            # 2. Architect escalation subagent with omitted Model -> Carbon (Medium)
+            arch = _invoke(
+                "PreToolUse",
+                {
+                    "toolCall": {
+                        "name": "invoke_subagent",
+                        "args": {
+                            "TypeName": "self",
+                            "Role": "Architect Escalation",
+                            "Prompt": "Redesign interface",
+                        },
+                    }
+                },
+                root,
+            )
+            self.assertEqual(
+                arch,
+                {"decision": "allow", "overwrite": {"Model": "Gemini Carbon (Medium)"}},
+            )
+
+            # 3. Built-in media subagent untouched
+            img = _invoke(
+                "PreToolUse",
+                {
+                    "toolCall": {
+                        "name": "invoke_subagent",
+                        "args": {
+                            "TypeName": "image-generator",
+                            "Role": "Icon Designer",
+                            "Prompt": "Draw logo",
+                        },
+                    }
+                },
+                root,
+            )
+            self.assertEqual(img, {"decision": "allow"})
+
+            # 4. Explicit caller Model selection honored without overwrite
+            explicit = _invoke(
+                "PreToolUse",
+                {
+                    "toolCall": {
+                        "name": "invoke_subagent",
+                        "args": {
+                            "TypeName": "research",
+                            "Role": "Fast Scanner",
+                            "Model": "flash_lite",
+                            "Prompt": "Quick scan",
+                        },
+                    }
+                },
+                root,
+            )
+            self.assertEqual(explicit, {"decision": "allow"})
+
 
 if __name__ == "__main__":
     unittest.main()

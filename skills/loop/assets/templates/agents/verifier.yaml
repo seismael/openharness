@@ -2,6 +2,7 @@ name: verifier
 role: "Dual-Gate Verification & Regression Specialist"
 description: "Expert in empirical validation, test suites, invariant verification, and catching regressions across test lanes."
 mode: subagent
+preferred_model: "Gemini Helium (Medium)"
 tools:
   - read_only
 system_prompt: |

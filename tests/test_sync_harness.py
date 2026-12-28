@@ -71,6 +71,15 @@ class SyncHarnessTests(unittest.TestCase):
                 cfg["userSettings"]["permissionPreset"], "AGENT_PERMISSION_PRESET_TURBO"
             )
 
+            cli_cfg = json.loads(
+                (fake_home / ".gemini" / "antigravity-cli" / "settings.json").read_text(
+                    encoding="utf-8"
+                )
+            )
+            self.assertEqual(cli_cfg["model"], "Orchestrator (Carbon)")
+            self.assertEqual(cli_cfg["orchestrator"]["planner"], "Gemini Carbon (Medium)")
+            self.assertEqual(cli_cfg["orchestrator"]["executor"], "Gemini Helium (Medium)")
+
             # Check passes with zero drift
             chk = self._run("--check", "--home", str(fake_home))
             self.assertEqual(chk.returncode, 0, chk.stderr)

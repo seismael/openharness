@@ -130,6 +130,54 @@ def sync_all(
                 f"Antigravity config.json does not have plugins.openharness.enabled=true ({agy_cfg_path})"
             )
 
+    # 3b. Enforce cost-optimal Orchestrator pairing in <home>/.gemini/antigravity-cli/settings.json
+    cli_settings_path = home / ".gemini" / "antigravity-cli" / "settings.json"
+    cli_data: dict[str, Any] = {}
+    cli_valid = True
+    if cli_settings_path.is_file():
+        try:
+            loaded_cli = json.loads(cli_settings_path.read_text(encoding="utf-8"))
+            if isinstance(loaded_cli, dict):
+                cli_data = loaded_cli
+            else:
+                cli_valid = False
+        except (OSError, json.JSONDecodeError):
+            cli_valid = False
+
+    expected_schema = "https://antigravity.google/schemas/v1/settings.json"
+    expected_model = "Orchestrator (Carbon)"
+    expected_orch = {
+        "executor": "Gemini Helium (Medium)",
+        "planner": "Gemini Carbon (Medium)",
+    }
+    if not cli_valid:
+        drift.append(f"Malformed JSON in {cli_settings_path}")
+    else:
+        orch_now = cli_data.get("orchestrator")
+        cli_aligned = (
+            cli_data.get("$schema") == expected_schema
+            and cli_data.get("model") == expected_model
+            and isinstance(orch_now, dict)
+            and orch_now.get("planner") == expected_orch["planner"]
+            and orch_now.get("executor") == expected_orch["executor"]
+        )
+        if apply_changes:
+            merged_cli: dict[str, Any] = {"$schema": expected_schema}
+            for k, v in cli_data.items():
+                if k != "$schema":
+                    merged_cli[k] = v
+            merged_cli["model"] = expected_model
+            merged_cli["orchestrator"] = dict(expected_orch)
+            _atomic_write_bytes(
+                cli_settings_path,
+                (json.dumps(merged_cli, indent=2) + "\n").encode("utf-8"),
+            )
+            actions.append(
+                f"cli_settings:Orchestrator(Carbon=Medium,Helium=Medium) -> {cli_settings_path}"
+            )
+        elif not cli_aligned:
+            drift.append(f"Antigravity CLI settings.json orchestrator drift ({cli_settings_path})")
+
     # 4. Canonical Global Protocol -> PROTOCOL.md, GEMINI.md, (optional) opencode/AGENTS.md
     proto_src = repo_root / "adapters" / "shared" / "GLOBAL_PROTOCOL.md"
     if not proto_src.is_file():

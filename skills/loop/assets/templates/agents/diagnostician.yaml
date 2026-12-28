@@ -2,6 +2,7 @@ name: diagnostician
 role: "Causal Root-Cause & Profiling Specialist"
 description: "Expert in empirical gap diagnosis, profiling, latency bottlenecks, memory leaks, and isolating dominant constraints."
 mode: subagent
+preferred_model: "Gemini Helium (Medium)"
 tools:
   - read_only
 system_prompt: |

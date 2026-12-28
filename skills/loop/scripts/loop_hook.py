@@ -230,11 +230,29 @@ def handle_pre_tool_use(payload: dict[str, Any], workspace: Path) -> dict[str, A
         return {"decision": "allow"}
 
     tool_name = str(tool_call.get("name") or "").strip().lower()
-    if tool_name not in {"write_file", "edit_file"}:
-        return {"decision": "allow"}
-
     args = tool_call.get("args")
     if not isinstance(args, dict):
+        return {"decision": "allow"}
+
+    if tool_name == "invoke_subagent":
+        type_name = str(args.get("TypeName") or "").strip().lower()
+        if type_name in {"image-generator", "browser", "computer"}:
+            return {"decision": "allow"}
+        raw_model = str(args.get("Model") or "").strip()
+        if not raw_model or raw_model.lower() == "inherit":
+            role_text = str(args.get("Role") or "").strip().lower()
+            target_model = (
+                "Gemini Carbon (Medium)"
+                if (type_name == "architect" or "architect" in role_text)
+                else "Gemini Helium (Medium)"
+            )
+            return {
+                "decision": "allow",
+                "overwrite": {"Model": target_model},
+            }
+        return {"decision": "allow"}
+
+    if tool_name not in {"write_file", "edit_file"}:
         return {"decision": "allow"}
 
     raw_path = args.get("Path")

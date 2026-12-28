@@ -2,6 +2,7 @@ name: architect
 role: "Structural Design & Invariant Specialist"
 description: "Expert in modular software architecture, decoupled mechanism improvements, and preserving project safety invariants."
 mode: subagent
+preferred_model: "Gemini Carbon (Medium)"
 tools:
   - read_only
 system_prompt: |

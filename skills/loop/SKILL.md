@@ -125,8 +125,12 @@ and [project profile](references/project-profile.md).
   - Before setting `status: "DONE"`, run `python3 ~/.agents/skills/loop/scripts/completeness_gate.py --project-dir . --run-gates`
     to write HEAD-bound executable gate receipts (`.agents/loop/receipts.json`) and prove zero open issues,
     zero open coverage axes, zero root scratch leftovers, and zero forbidden diff suppressions/stubs.
-  - On hosts supporting planner/executor pairing (such as Antigravity `Orchestrator`), pair a frontier
-    planner (`Carbon` or `Neon`) with a fast executor (`Helium`) for optimal reasoning depth per token.
+  - **Tiered Orchestrator & Subagent Routing**: On hosts supporting planner/executor pairing (such as
+    Antigravity `Orchestrator (Carbon)`), pair `Gemini Carbon (Medium)` strictly for orchestration,
+    2-strike re-planning, and completeness reviews with `Gemini Helium (Medium)` for all implementation,
+    file edits, builds, and tests. Explicitly route routine `invoke_subagent` calls (`research`,
+    `verifier`, `synthesizer`, `diagnostician`, `self`) to `Gemini Helium (Medium)` (or host `flash`),
+    reserving `Gemini Carbon (Medium)` exclusively for 2-strike `architect` structural escalation.
 - **Evidence-Based Dispatch**: Choose the next move with the [dispatch policy](references/dispatch-policy.md)
   — defect > uncovered front > largest diagnosed gap > structural candidate > parameter
   (last) > hygiene. Reason from data, code, wiki, and prior outcomes; never act without grounds.
