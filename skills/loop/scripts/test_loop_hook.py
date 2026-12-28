@@ -425,6 +425,63 @@ class LoopHookTests(unittest.TestCase):
             self.assertEqual(downgrade["decision"], "deny")
             self.assertIn("min_continuations", downgrade["reason"])
 
+            # 4. Even after coverage is complete, writing DONE is denied until 2 durable min_cont passes run
+            (loop_dir / "coverage.json").write_text(
+                json.dumps(
+                    {
+                        "loop_id": "ux-loop",
+                        "complete": True,
+                        "fronts": {"rail": {"status": "VERIFIED_SOUND"}},
+                    }
+                ),
+                encoding="utf-8",
+            )
+            before_passes = _invoke(
+                "PreToolUse",
+                {
+                    "conversationId": "conv-owner-1",
+                    "toolCall": {
+                        "name": "edit_file",
+                        "args": {
+                            "Path": str(loop_dir / "loop.json"),
+                            "Target": '"status": "ACTIVE"',
+                            "Replacement": '"status": "DONE"',
+                        },
+                    },
+                },
+                root,
+            )
+            self.assertEqual(before_passes["decision"], "deny")
+            self.assertIn("0/2 required", before_passes["reason"])
+
+            # After 2 durable min_cont passes for ux-loop are recorded, DONE is allowed
+            row = json.dumps(
+                {
+                    "event": "Stop",
+                    "decision": "continue",
+                    "phase": "min_cont",
+                    "loop_id": "ux-loop",
+                    "reason": "deep-exploration minimum not yet met",
+                }
+            )
+            (loop_dir / "hook_events.jsonl").write_text(f"{row}\n{row}\n", encoding="utf-8")
+            after_passes = _invoke(
+                "PreToolUse",
+                {
+                    "conversationId": "conv-owner-1",
+                    "toolCall": {
+                        "name": "edit_file",
+                        "args": {
+                            "Path": str(loop_dir / "loop.json"),
+                            "Target": '"status": "ACTIVE"',
+                            "Replacement": '"status": "DONE"',
+                        },
+                    },
+                },
+                root,
+            )
+            self.assertEqual(after_passes, {"decision": "allow"})
+
 
 if __name__ == "__main__":
     unittest.main()

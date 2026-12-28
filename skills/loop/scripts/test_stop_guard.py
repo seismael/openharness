@@ -499,17 +499,39 @@ class StopGuardTests(unittest.TestCase):
                 "completion:\n  predicate: errors == 0\n  min_continuations: 2\n",
                 encoding="utf-8",
             )
-            # Seed a stale continue event from an older loop_id (must NOT count)
+            # Seed both an untagged legacy event AND an archived_previous_loop boundary whose
+            # auto-generated PreInvocation loop_id differs from the renamed active loop_id:
+            # neither must leak into active-ga-loop!
             (loop_dir / "hook_events.jsonl").write_text(
-                json.dumps(
-                    {
-                        "ts": "2026-01-01T00:00:00Z",
-                        "event": "Stop",
-                        "decision": "continue",
-                        "phase": "min_cont",
-                        "loop_id": "older-loop",
-                        "reason": "deep-exploration minimum not yet met",
-                    }
+                "\n".join(
+                    [
+                        json.dumps(
+                            {
+                                "ts": "2026-01-01T00:00:00Z",
+                                "event": "Stop",
+                                "decision": "continue",
+                                "reason": "Premature DONE REJECTED by stop_guard: deep-exploration minimum not yet met",
+                            }
+                        ),
+                        json.dumps(
+                            {
+                                "ts": "2026-01-01T00:01:00Z",
+                                "event": "PreInvocation",
+                                "loop_id": "prev-loop-20260101t000100z",
+                                "archived_previous_loop": True,
+                            }
+                        ),
+                        json.dumps(
+                            {
+                                "ts": "2026-01-01T00:02:00Z",
+                                "event": "Stop",
+                                "decision": "continue",
+                                "phase": "min_cont",
+                                "loop_id": "older-loop",
+                                "reason": "deep-exploration minimum not yet met",
+                            }
+                        ),
+                    ]
                 )
                 + "\n",
                 encoding="utf-8",

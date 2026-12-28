@@ -121,7 +121,10 @@ and [project profile](references/project-profile.md).
   - Bind `owner_conversation_id` to the owning root conversation so parallel sessions in the same
     repository never hijack or clobber each other.
   - Never partition in-scope objectives into staged phases (`phase1_*`, `stage2_*`, `MVP`, or "follow-up"
-    deferrals). Deliver 100% of affected layers end-to-end in one unbroken loop.
+    deferrals), and never ship facade implementations (print-and-exit daemon/sensor `main()` skeletons,
+    orphan SQL tables without live application queries, hardcoded `[]` or flag-echoing HTTP/CLI stubs,
+    placeholder keys, or `let _ = Foo::new()` dead-code lint-evasion shims). Deliver and wire 100% of
+    affected layers end-to-end in one unbroken loop.
   - Before setting `status: "DONE"`, run `python3 ~/.agents/skills/loop/scripts/completeness_gate.py --project-dir . --run-gates`
     to write HEAD-bound executable gate receipts (`.agents/loop/receipts.json`) and prove zero open issues,
     zero open coverage axes, zero root scratch leftovers, and zero forbidden diff suppressions/stubs.

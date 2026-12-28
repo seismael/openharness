@@ -61,6 +61,61 @@ FORBIDDEN_DIFF_MARKERS: tuple[tuple[str, re.Pattern[str]], ...] = (
     ("ts_suppression", re.compile(r"@ts-(?:ignore|expect-error)\b")),
     ("eslint_suppression", re.compile(r"\beslint-disable(?:-next-line|-line)?\b")),
     ("rust_allow_suppression", re.compile(r"#\s*!\s*\[\s*allow\s*\(|#\s*\[\s*allow\s*\(")),
+    (
+        "placeholder_artifact",
+        re.compile(
+            r"\bReplace placeholder with\b|\"0\"\.repeat\(\s*(?:32|64|128)\s*\)",
+            re.IGNORECASE,
+        ),
+    ),
+    (
+        "rust_dead_enum_touch",
+        re.compile(
+            r"^\s*let\s+_\s*=\s*(?:\(\s*)?[A-Za-z_][A-Za-z0-9_]*(?:::[A-Za-z_][A-Za-z0-9_]*)+\s*[,;]"
+        ),
+    ),
+    (
+        "rust_discarded_ctor",
+        re.compile(
+            r"^\s*let\s+_(?:[A-Za-z0-9_]+)?\s*=\s*[A-Za-z_][A-Za-z0-9_:]*::(?:new|default)\s*\("
+        ),
+    ),
+)
+
+SQL_CREATE_TABLE_RE = re.compile(
+    r"^\+\s*CREATE\s+TABLE\s+(?:IF\s+NOT\s+EXISTS\s+)?(?:[A-Za-z_][A-Za-z0-9_]*\.)?([A-Za-z_][A-Za-z0-9_]*)\b",
+    re.IGNORECASE,
+)
+SERVICE_BIN_DIR_RE = re.compile(
+    r"(?:^|/)(?:bin|cmd)/([A-Za-z0-9_]+-(?:daemon|server|relay|sensor|admission|webhook|ingest|gateway|proxy))/",
+    re.IGNORECASE,
+)
+SERVICE_RUNTIME_PRIMITIVES: tuple[str, ...] = (
+    "TcpListener",
+    "UnixListener",
+    "UnixStream",
+    "UdpSocket",
+    "tokio::net",
+    "tokio::main",
+    "hyper",
+    "axum",
+    "tonic",
+    "actix",
+    "Server::",
+    ".bind(",
+    ".accept(",
+    "listen(",
+    "epoll",
+    "poll(",
+    "seccomp",
+    "ioctl",
+    "netlink",
+    "ListenAndServe",
+    "net.Listen",
+    "loop {",
+)
+APP_SOURCE_EXTS = frozenset(
+    {".rs", ".ts", ".tsx", ".js", ".mjs", ".py", ".go", ".java", ".kt", ".cs", ".rb", ".php"}
 )
 
 TEST_PATH_PATTERN = re.compile(
@@ -101,7 +156,16 @@ def compute_tree_fingerprint(project_dir: Path) -> dict[str, Any]:
         if proc_head.returncode == 0:
             head = proc_head.stdout.strip()
         proc_diff = subprocess.run(
-            ["git", "diff", "--no-ext-diff", "HEAD"],
+            [
+                "git",
+                "diff",
+                "--no-ext-diff",
+                "HEAD",
+                "--",
+                ".",
+                ":(exclude).agents/loop/receipts.json",
+                ":(exclude).loop/receipts.json",
+            ],
             cwd=str(project_dir),
             capture_output=True,
             text=True,
@@ -565,6 +629,199 @@ def verify_execution_ledger(
     return errors
 
 
+def verify_no_facade_artifacts(
+    project_dir: Path,
+    baseline_commit: str | None,
+    comp_dict: dict[str, Any],
+) -> list[str]:
+    """Detect orphan SQL migration tables and print-and-exit service/sensor binary skeletons."""
+    if comp_dict.get("forbid_facades", True) is False or not (project_dir / ".git").exists():
+        return []
+
+    raw_allow = comp_dict.get("allow_facade_paths")
+    allowed = (
+        [str(x).strip() for x in raw_allow if isinstance(x, str) and str(x).strip()]
+        if isinstance(raw_allow, list)
+        else []
+    )
+    rev_range = _resolve_git_rev_range(project_dir, baseline_commit)
+
+    try:
+        changed_proc = subprocess.run(
+            ["git", "diff", "--name-only", *rev_range],
+            cwd=str(project_dir),
+            capture_output=True,
+            text=True,
+            timeout=10,
+            check=False,
+        )
+        untracked_proc = subprocess.run(
+            ["git", "ls-files", "--others", "--exclude-standard"],
+            cwd=str(project_dir),
+            capture_output=True,
+            text=True,
+            timeout=10,
+            check=False,
+        )
+    except (OSError, subprocess.SubprocessError):
+        return []
+    if changed_proc.returncode != 0:
+        return []
+
+    untracked_set = (
+        {p.strip() for p in untracked_proc.stdout.splitlines() if p.strip()}
+        if untracked_proc.returncode == 0
+        else set()
+    )
+    raw_candidates = {
+        p.strip() for p in changed_proc.stdout.splitlines() if p.strip()
+    } | untracked_set
+    changed_paths = sorted(
+        p
+        for p in raw_candidates
+        if not any(p == pat or p.startswith(pat.rstrip("/") + "/") for pat in allowed)
+    )
+    violations: list[str] = []
+
+    # 1. Print-and-exit service/daemon/relay/sensor/admission binary skeleton check
+    checked_service_roots: set[str] = set()
+    for rel_p in changed_paths:
+        if TEST_PATH_PATTERN.search(rel_p):
+            continue
+        m_svc = SERVICE_BIN_DIR_RE.search(rel_p)
+        if not m_svc or not (rel_p.endswith("/main.rs") or rel_p.endswith("/main.go")):
+            continue
+        svc_root_rel = rel_p[: m_svc.end()].rstrip("/")
+        if svc_root_rel in checked_service_roots:
+            continue
+        checked_service_roots.add(svc_root_rel)
+        svc_root = project_dir / svc_root_rel
+        if not svc_root.is_dir():
+            continue
+        combined_src: list[str] = []
+        for src_file in svc_root.rglob("*"):
+            if not src_file.is_file() or src_file.suffix not in {".rs", ".go"}:
+                continue
+            s_rel = str(src_file.relative_to(project_dir))
+            if TEST_PATH_PATTERN.search(s_rel):
+                continue
+            try:
+                raw_txt = src_file.read_text(encoding="utf-8", errors="replace")
+            except OSError:
+                continue
+            if src_file.suffix == ".rs":
+                raw_txt = raw_txt.split("#[cfg(test)]", 1)[0]
+            combined_src.append(raw_txt)
+        joined_src = "\n".join(combined_src)
+        if joined_src and not any(tok in joined_src for tok in SERVICE_RUNTIME_PRIMITIVES):
+            violations.append(
+                f"{rel_p}: service/sensor binary has no listener, event loop, IPC socket, or OS "
+                "supervision primitive (print-and-exit CLI skeleton rejected)"
+            )
+
+    # 2. Orphan SQL migration table check (CREATE TABLE in diff with 0 non-test application callers)
+    sql_files = [
+        p
+        for p in changed_paths
+        if p.endswith(".sql") and not TEST_PATH_PATTERN.search(p) and (project_dir / p).is_file()
+    ]
+    if sql_files:
+        created_tables: list[tuple[str, str]] = []
+        seen_tables: set[str] = set()
+        tracked_sql = [p for p in sql_files if p not in untracked_set]
+        if tracked_sql:
+            try:
+                sql_diff = subprocess.run(
+                    ["git", "diff", "--unified=0", "--no-color", *rev_range, "--", *tracked_sql],
+                    cwd=str(project_dir),
+                    capture_output=True,
+                    text=True,
+                    encoding="utf-8",
+                    errors="replace",
+                    timeout=10,
+                    check=False,
+                )
+            except (OSError, subprocess.SubprocessError):
+                sql_diff = None
+
+            if sql_diff is not None and sql_diff.returncode == 0:
+                curr_sql = ""
+                for line in sql_diff.stdout.splitlines():
+                    if line.startswith("+++ b/"):
+                        curr_sql = line[6:].strip()
+                        continue
+                    m_tbl = SQL_CREATE_TABLE_RE.match(line)
+                    if m_tbl and curr_sql:
+                        tname = m_tbl.group(1)
+                        if (
+                            tname.lower() not in {"schema_migrations", "migrations"}
+                            and tname not in seen_tables
+                        ):
+                            seen_tables.add(tname)
+                            created_tables.append((curr_sql, tname))
+
+        for usql in (p for p in sql_files if p in untracked_set):
+            try:
+                utxt = (project_dir / usql).read_text(encoding="utf-8", errors="replace")
+            except OSError:
+                continue
+            for raw_line in utxt.splitlines():
+                m_tbl = SQL_CREATE_TABLE_RE.match("+" + raw_line)
+                if m_tbl:
+                    tname = m_tbl.group(1)
+                    if (
+                        tname.lower() not in {"schema_migrations", "migrations"}
+                        and tname not in seen_tables
+                    ):
+                        seen_tables.add(tname)
+                        created_tables.append((usql, tname))
+
+        if created_tables:
+            try:
+                ls_proc = subprocess.run(
+                    ["git", "ls-files", "--cached", "--others", "--exclude-standard"],
+                    cwd=str(project_dir),
+                    capture_output=True,
+                    text=True,
+                    timeout=10,
+                    check=False,
+                )
+                all_files = ls_proc.stdout.splitlines() if ls_proc.returncode == 0 else []
+            except (OSError, subprocess.SubprocessError):
+                all_files = []
+
+            app_corpus_parts: list[str] = []
+            for cand_rel in all_files:
+                if (
+                    not cand_rel
+                    or cand_rel.startswith((".agents/", ".loop/", ".audit/", "docs/"))
+                    or Path(cand_rel).suffix not in APP_SOURCE_EXTS
+                    or TEST_PATH_PATTERN.search(cand_rel)
+                ):
+                    continue
+                cpath = project_dir / cand_rel
+                if not cpath.is_file():
+                    continue
+                try:
+                    txt = cpath.read_text(encoding="utf-8", errors="replace")
+                except OSError:
+                    continue
+                if cpath.suffix == ".rs":
+                    txt = txt.split("#[cfg(test)]", 1)[0]
+                app_corpus_parts.append(txt)
+            app_corpus = "\n".join(app_corpus_parts)
+
+            for sql_rel, tname in created_tables:
+                if tname not in app_corpus:
+                    violations.append(
+                        f"{sql_rel}: orphan SQL table {tname!r} has zero non-test application "
+                        "queries/references across production source files"
+                    )
+                    if len(violations) >= 10:
+                        break
+    return violations
+
+
 def evaluate_completeness(project_dir: Path) -> dict[str, Any]:
     """Evaluate all 6 deterministic completeness gates without mutating repository files."""
     project_dir = project_dir.resolve()
@@ -731,7 +988,7 @@ def evaluate_completeness(project_dir: Path) -> dict[str, Any]:
                             + ", ".join(missing_or_failed)
                         )
 
-        # 6. Diff hygiene & anti-gutting scan + execution ledger audit
+        # 6. Diff hygiene & anti-gutting scan + execution ledger + anti-facade audit
         forbid_shrink = comp_dict.get("forbid_destructive_shrink", True) is not False
         raw_allow_shrink = comp_dict.get("allow_file_shrink")
         allow_shrink = (
@@ -752,6 +1009,7 @@ def evaluate_completeness(project_dir: Path) -> dict[str, Any]:
             reasons.extend(hygiene_issues)
 
         reasons.extend(verify_execution_ledger(project_dir, baseline_str, comp_dict))
+        reasons.extend(verify_no_facade_artifacts(project_dir, baseline_str, comp_dict))
 
     return {
         "ok": len(reasons) == 0,

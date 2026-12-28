@@ -338,6 +338,50 @@ class CompletenessGateTests(unittest.TestCase):
             v3 = evaluate_completeness(root)
             self.assertTrue(v3["ok"], v3["reasons"])
 
+    def test_anti_facade_blocks_orphan_sql_skeleton_service_and_dead_boot_shims(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            base = self._init_git_repo(root)
+            self._seed_complete_project(root, base)
+
+            # 1. Orphan SQL table + print-and-exit sensor binary + dead constructor shim
+            sql_dir = root / "deploy" / "sql"
+            sql_dir.mkdir(parents=True)
+            (sql_dir / "010_relays.sql").write_text(
+                "CREATE TABLE IF NOT EXISTS fleet.edge_nodes (\n  node_id TEXT PRIMARY KEY\n);\n",
+                encoding="utf-8",
+            )
+            svc_dir = root / "bin" / "demo-sensor" / "src"
+            svc_dir.mkdir(parents=True)
+            (svc_dir / "main.rs").write_text(
+                'fn main() {\n    let _unused = Detector::new();\n    println!("ready");\n}\n',
+                encoding="utf-8",
+            )
+            run_and_record_gates(root)
+            failed = evaluate_completeness(root)
+            self.assertFalse(failed["ok"])
+            joined = "\n".join(failed["reasons"])
+            self.assertIn("orphan SQL table 'edge_nodes'", joined)
+            self.assertIn("print-and-exit CLI skeleton rejected", joined)
+
+            # 2. Wire real application query + real listener loop -> passes cleanly
+            (root / "src" / "app.ts").write_text(
+                "export const query = 'SELECT node_id FROM fleet.edge_nodes';\n",
+                encoding="utf-8",
+            )
+            (svc_dir / "main.rs").write_text(
+                "use std::net::TcpListener;\n"
+                "fn main() {\n"
+                '    let listener = TcpListener::bind("127.0.0.1:0");\n'
+                "    drop(listener);\n"
+                "}\n",
+                encoding="utf-8",
+            )
+            subprocess.run(["git", "add", "deploy", "bin", "src"], cwd=str(root), check=True)
+            run_and_record_gates(root)
+            passed = evaluate_completeness(root)
+            self.assertTrue(passed["ok"], passed["reasons"])
+
 
 if __name__ == "__main__":
     unittest.main()

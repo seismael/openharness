@@ -41,6 +41,7 @@ from completeness_gate import (  # noqa: E402
     load_profile,
 )
 from stop_guard import (  # noqa: E402
+    _count_durable_continuations,
     _count_open_actionable_issues,
     _inspect_coverage,
     append_hook_event,
@@ -432,27 +433,61 @@ def handle_pre_tool_use(payload: dict[str, Any], workspace: Path) -> dict[str, A
 
     # Reject downgrading min_continuations below profile.yaml completion.min_continuations
     project_root = loop_dir.parent.parent if loop_dir.parent.name == ".agents" else loop_dir.parent
+    profile, _ = load_profile(project_root, loop_dir)
+    prof_min = 0
+    if isinstance(profile, dict) and isinstance(profile.get("completion"), dict):
+        raw_pmin = profile["completion"].get("min_continuations")
+        if isinstance(raw_pmin, int) and not isinstance(raw_pmin, bool) and raw_pmin > 0:
+            prof_min = raw_pmin
+
     raw_prop_min = proposed.get("min_continuations")
-    if isinstance(raw_prop_min, int) and not isinstance(raw_prop_min, bool):
-        profile, _ = load_profile(project_root, loop_dir)
-        if isinstance(profile, dict) and isinstance(profile.get("completion"), dict):
-            prof_min = profile["completion"].get("min_continuations")
-            if (
-                isinstance(prof_min, int)
-                and not isinstance(prof_min, bool)
-                and raw_prop_min < prof_min
-            ):
-                return {
-                    "decision": "deny",
-                    "reason": (
-                        f"Cannot downgrade loop.json min_continuations={raw_prop_min} below "
-                        f"profile.yaml completion.min_continuations={prof_min}."
-                    ),
-                }
+    if (
+        isinstance(raw_prop_min, int)
+        and not isinstance(raw_prop_min, bool)
+        and raw_prop_min < prof_min
+    ):
+        return {
+            "decision": "deny",
+            "reason": (
+                f"Cannot downgrade loop.json min_continuations={raw_prop_min} below "
+                f"profile.yaml completion.min_continuations={prof_min}."
+            ),
+        }
 
     # Gate premature DONE / COMPLETED writes before they hit disk
     proposed_status = str(proposed.get("status") or "").strip().upper()
     if proposed_status in COMPLETION_STATUSES:
+        prop_min = (
+            raw_prop_min
+            if isinstance(raw_prop_min, int)
+            and not isinstance(raw_prop_min, bool)
+            and raw_prop_min > 0
+            else 0
+        )
+        req_min = max(prop_min, prof_min)
+        prop_loop_id = str(proposed.get("loop_id") or "").strip()
+        if req_min > 0:
+            _, min_cont_done = _count_durable_continuations(loop_dir, prop_loop_id)
+            if min_cont_done < req_min:
+                reason = (
+                    f"Premature {proposed_status} DENIED: only {min_cont_done}/{req_min} required "
+                    f"post-implementation adversarial audit passes have executed for loop_id={prop_loop_id!r}. "
+                    "Keep status='ACTIVE' (with coverage.json complete=true and 0 open issues) and end "
+                    f"your turn cleanly when idle so stop_guard triggers adversarial audit pass "
+                    f"{min_cont_done + 1} of {req_min}."
+                )
+                append_hook_event(
+                    loop_dir,
+                    {
+                        "ts": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
+                        "event": "PreToolUse",
+                        "decision": "deny",
+                        "reason": reason[:200],
+                        "conversation_id": conv_id[:12],
+                    },
+                )
+                return {"decision": "deny", "reason": reason}
+
         verdict = evaluate_completeness(project_root)
         if not verdict["ok"]:
             details = "; ".join(verdict["reasons"][:4])

@@ -144,15 +144,13 @@ def _count_durable_continuations(loop_dir: Path, expected_loop_id: str) -> tuple
         if not isinstance(row, dict):
             continue
         if row.get("event") == "PreInvocation" and row.get("archived_previous_loop") is True:
-            new_id = str(row.get("loop_id") or "").strip()
-            if not expected_loop_id or not new_id or new_id == expected_loop_id:
-                total = 0
-                min_cont = 0
+            total = 0
+            min_cont = 0
             continue
         if row.get("event") != "Stop" or row.get("decision") != "continue":
             continue
         row_loop_id = str(row.get("loop_id") or "").strip()
-        if expected_loop_id and row_loop_id and row_loop_id != expected_loop_id:
+        if expected_loop_id and row_loop_id != expected_loop_id:
             continue
         total += 1
         phase = str(row.get("phase") or "").strip()
@@ -433,8 +431,9 @@ def evaluate_stop(payload: dict[str, Any], workspace: Path) -> dict[str, Any]:
                 f"(audit_passes={effective_audit_passes} < min_continuations={min_continuations}, "
                 f"executionNum={exec_num}). "
                 "Do NOT close early. Reset status to ACTIVE and run a fresh adversarial audit pass "
-                "(read-only subagents, live browser/API/load probes, deeper code & perf inspection) "
-                "to discover and fix the next significant defects. "
+                "(read-only subagents verifying 100% spec-to-code wiring: zero print-and-exit daemon "
+                "main() skeletons, zero orphan SQL tables without live queries, zero hardcoded [] or "
+                "flag-echoing route/CLI stubs, zero `let _ =` dead boot calls, and full deploy/UI wiring). "
                 f"(Continuation {effective_total + 1}/{max_continuations}; create {rel_stop} to stop cleanly.)",
                 loop_dir=loop_dir,
                 conv_id=conv_id,
@@ -471,7 +470,10 @@ def evaluate_stop(payload: dict[str, Any], workspace: Path) -> dict[str, Any]:
                 f"Loop is {status} and deep-exploration minimum not yet met "
                 f"(audit_passes={effective_audit_passes} < min_continuations={min_continuations}, "
                 f"executionNum={exec_num}). "
-                "Spawn a fresh adversarial audit pass to discover deeper production defects. "
+                "Spawn a fresh adversarial audit pass (read-only subagents auditing every changed/new "
+                "binary, SQL table, route, CLI command, BPF/kernel hook, UI view, and deploy manifest "
+                "for facade stubs, hardcoded [] responses, or unwired `let _ =` boot shims) and fix "
+                "every real gap end-to-end. "
                 f"(Continuation {effective_total + 1}/{max_continuations}; create {rel_stop} to stop cleanly.)",
                 loop_dir=loop_dir,
                 conv_id=conv_id,
