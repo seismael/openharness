@@ -47,8 +47,8 @@ Locations below are documented by the respective vendors as of 2026-10-04. Repla
 | Claude Code CLI | `~/.claude/skills/<skill>/` | `.claude/skills/<skill>/` | `/<skill>` |
 | Codex CLI | `~/.agents/skills/<skill>/` | `.agents/skills/<skill>/` | `$<skill>`, or select through `/skills`. |
 | Gemini CLI | `~/.gemini/skills/<skill>/` | `.gemini/skills/<skill>/` | Explicitly request the named skill; inspect with `/skills list`. |
-| Antigravity CLI (`agy`) | `~/.gemini/antigravity-cli/skills/<skill>/` | `.agents/skills/<skill>/` | `/<skill>` in its TUI, or explicitly name the skill. |
-| Antigravity IDE | `~/.gemini/config/skills/<skill>/` | `.agents/skills/<skill>/` | Explicitly name the skill in the prompt. |
+| Antigravity CLI (`agy`) | `~/.agents/skills/<skill>/` + `~/.gemini/config/plugins/openharness/` | `.agents/skills/<skill>/` | `/<skill>` in its TUI, or explicitly name the skill. |
+| Antigravity IDE | `~/.agents/skills/<skill>/` + `~/.gemini/config/plugins/openharness/` | `.agents/skills/<skill>/` | Explicitly name the skill or `/<skill>`. |
 
 For OpenCode on Windows, verify the configuration root in your installed version; supported XDG/profile overrides can alter its default location. Antigravity's CLI and IDE have different global roots. A shared `.agents/skills` project folder can be discovered by more than one compatible host; choose a host-specific directory when you want narrower availability. Avoid duplicate same-name skills across overlapping roots.
 

@@ -46,12 +46,18 @@ python tools/install_skill.py --skill audit --to .claude/skills/audit
 Antigravity natively discovers Agent Skills placed in the user directory or project root.
 
 ### Installation
-Link or install the bundled skills into Antigravity's global skills directory:
+Synchronize all bundled skills, the native global lifecycle plugin (`PreInvocation`,
+`PreToolUse`, and `Stop` completeness guards), and the global protocol across both
+`agy` CLI and Antigravity IDE in one command:
 ```bash
-# Global installation (available to all projects)
-python tools/install_skill.py --skill loop --to ~/.gemini/antigravity-cli/skills/loop
-python tools/install_skill.py --skill audit --to ~/.gemini/antigravity-cli/skills/audit
-python tools/install_skill.py --skill knowledge --to ~/.gemini/antigravity-cli/skills/knowledge
+python3 tools/sync_harness.py --apply
+python3 tools/sync_harness.py --check
+```
+Or install individual skills directly into `~/.agents/skills/`:
+```bash
+python3 tools/install_skill.py --skill loop --to ~/.agents/skills/loop --sync
+python3 tools/install_skill.py --skill audit --to ~/.agents/skills/audit --sync
+python3 tools/install_skill.py --skill knowledge --to ~/.agents/skills/knowledge --sync
 ```
 
 ### Usage in Antigravity

@@ -1,0 +1,30 @@
+{
+  "openharness-loop-completeness": {
+    "PreInvocation": [
+      {
+        "type": "command",
+        "command": "python3 ~/.agents/skills/loop/scripts/loop_hook.py --event PreInvocation",
+        "timeout": 10
+      }
+    ],
+    "PreToolUse": [
+      {
+        "matcher": "write_file|edit_file",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 ~/.agents/skills/loop/scripts/loop_hook.py --event PreToolUse",
+            "timeout": 15
+          }
+        ]
+      }
+    ],
+    "Stop": [
+      {
+        "type": "command",
+        "command": "python3 ~/.agents/skills/loop/scripts/stop_guard.py",
+        "timeout": 15
+      }
+    ]
+  }
+}

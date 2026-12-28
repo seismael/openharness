@@ -47,12 +47,16 @@ class TestLoopScripts(unittest.TestCase):
         self.assertTrue((self.project_dir / ".opencode" / "agent" / "verifier.md").is_file())
         self.assertTrue((self.project_dir / ".opencode" / "agent" / "synthesizer.md").is_file())
 
-        # 3. Check loop.json and env.json content
+        # 3. Check loop.json, coverage.json, and env.json content
         loop_data = json.loads(
             (self.project_dir / ".agents" / "loop" / "loop.json").read_text(encoding="utf-8")
         )
+        cov_data = json.loads(
+            (self.project_dir / ".agents" / "loop" / "coverage.json").read_text(encoding="utf-8")
+        )
         self.assertEqual(loop_data["target"], target)
         self.assertEqual(loop_data["status"], "ACTIVE")
+        self.assertEqual(loop_data["loop_id"], cov_data["loop_id"])
 
         env_data = json.loads(
             (self.project_dir / ".agents" / "loop" / "env.json").read_text(encoding="utf-8")

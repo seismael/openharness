@@ -5,22 +5,61 @@
   "description": "Schema for the runtime state document loop.json.",
   "type": "object",
   "required": [
-    "schema",
-    "status",
-    "iteration"
+    "status"
   ],
   "properties": {
     "schema": {
       "type": "string",
-      "enum": ["loop.v1"]
+      "enum": ["loop.v1", "loop.state.v1"]
+    },
+    "loop_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "owner_conversation_id": {
+      "type": ["string", "null"]
     },
     "status": {
       "type": "string",
-      "enum": ["in_progress", "completed", "blocked"]
+      "enum": [
+        "ACTIVE",
+        "IN_PROGRESS",
+        "RUNNING",
+        "DONE",
+        "COMPLETED",
+        "STOPPED",
+        "PAUSED",
+        "BLOCKED",
+        "CANCELLED",
+        "in_progress",
+        "completed",
+        "blocked"
+      ]
+    },
+    "step": {
+      "type": "integer",
+      "minimum": 0
     },
     "iteration": {
       "type": "integer",
       "minimum": 0
+    },
+    "min_continuations": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "max_continuations": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "baseline_commit": {
+      "type": ["string", "null"]
+    },
+    "head_commit": {
+      "type": ["string", "null"]
+    },
+    "receipts_path": {
+      "type": "string"
     },
     "champion": {
       "type": "object",

@@ -69,17 +69,24 @@ def init_project(
         print(f"Created {env_json_path.relative_to(target_dir)}")
 
     # 1. Initialize loop.json
+    resolved_loop_id = target_dir.name or "default"
+    now_iso = "2026-10-13T00:00:00Z"
     loop_json_path = loop_dir / "loop.json"
     if not loop_json_path.exists() or force:
         tpl_path = TEMPLATES_DIR / "loop.template.json"
         if tpl_path.exists():
             data = json.loads(tpl_path.read_text(encoding="utf-8"))
+            data["loop_id"] = resolved_loop_id
         else:
             data = {
-                "loop_id": target_dir.name or "default",
+                "schema": "loop.state.v1",
+                "loop_id": resolved_loop_id,
+                "owner_conversation_id": None,
                 "target": target or "Optimize system performance without regressions",
                 "status": "ACTIVE",
                 "step": 0,
+                "min_continuations": 2,
+                "max_continuations": 500,
                 "stopped_at_step": None,
                 "resume_pointer": {"front": "orient", "axis": "baseline", "step_index": 0},
                 "sub_targets": [],
@@ -89,13 +96,24 @@ def init_project(
             data["target"] = target
         loop_json_path.write_text(json.dumps(data, indent=2) + "\n", encoding="utf-8")
         print(f"Created {loop_json_path.relative_to(target_dir)}")
+    else:
+        try:
+            existing_loop = json.loads(loop_json_path.read_text(encoding="utf-8"))
+            if isinstance(existing_loop, dict) and existing_loop.get("loop_id"):
+                resolved_loop_id = str(existing_loop["loop_id"])
+        except (OSError, json.JSONDecodeError):
+            pass
 
-    # 2. Initialize coverage.json
+    # 2. Initialize coverage.json with matching loop_id
     coverage_path = loop_dir / "coverage.json"
     if not coverage_path.exists() or force:
         tpl_cov = TEMPLATES_DIR / "coverage.template.json"
         if tpl_cov.exists():
-            shutil.copyfile(tpl_cov, coverage_path)
+            cov_data = json.loads(tpl_cov.read_text(encoding="utf-8"))
+            cov_data["loop_id"] = resolved_loop_id
+            if cov_data.get("updated_at") == "<ISO-8601>":
+                cov_data["updated_at"] = now_iso
+            coverage_path.write_text(json.dumps(cov_data, indent=2) + "\n", encoding="utf-8")
             print(f"Created {coverage_path.relative_to(target_dir)}")
 
     # 3. Initialize knowledge/profile.yaml

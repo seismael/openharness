@@ -157,6 +157,9 @@
         "rule": {
           "type": "string"
         },
+        "predicate": {
+          "type": "string"
+        },
         "require_coverage": {
           "type": "boolean",
           "default": true
@@ -164,9 +167,21 @@
         "require_delivery": {
           "type": "boolean",
           "default": true
+        },
+        "require_receipts": {
+          "type": ["boolean", "string"],
+          "default": "auto"
+        },
+        "forbid_markers": {
+          "type": "boolean",
+          "default": true
+        },
+        "stop_sentinel": {
+          "type": "string",
+          "default": ".agents/loop/STOP"
         }
       },
-      "additionalProperties": false
+      "additionalProperties": true
     }
   },
   "additionalProperties": true

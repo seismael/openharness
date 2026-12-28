@@ -1,10 +1,16 @@
 {
+  "schema": "loop.state.v1",
   "loop_id": "default",
+  "owner_conversation_id": null,
   "target": "<one-sentence target description>",
   "metric": "<scalar or vector metric>",
   "predicate": null,
   "status": "ACTIVE",
   "step": 0,
+  "min_continuations": 2,
+  "max_continuations": 500,
+  "baseline_commit": null,
+  "head_commit": null,
   "stopped_at_step": null,
   "resume_pointer": {
     "front": "orient",

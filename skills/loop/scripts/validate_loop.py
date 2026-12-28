@@ -3,36 +3,38 @@
 
 import argparse
 import json
-import re
 import sys
 from pathlib import Path
 
-try:
-    import yaml
-except ImportError:
-    yaml = None
+SCRIPT_DIR = Path(__file__).resolve().parent
+if str(SCRIPT_DIR) not in sys.path:
+    sys.path.insert(0, str(SCRIPT_DIR))
 
+from openharness.yaml_strict import YamlSyntaxError  # noqa: E402
+from openharness.yaml_strict import loads as _strict_load_yaml  # noqa: E402
 
-def _parse_yaml_basic(text: str) -> dict:
-    """Fallback parser for top-level YAML keys when PyYAML is not installed."""
-    result = {}
-    for line in text.splitlines():
-        line = line.rstrip()
-        if not line or line.strip().startswith("#"):
-            continue
-        # Match top-level keys: identifier followed by colon
-        m = re.match(r"^([a-zA-Z0-9_\-\.]+)\s*:\s*(.*)$", line)
-        if m:
-            key = m.group(1).strip()
-            val = m.group(2).strip()
-            result[key] = val
-    return result
+VALID_LOOP_STATUSES = frozenset(
+    {
+        "ACTIVE",
+        "IN_PROGRESS",
+        "RUNNING",
+        "DONE",
+        "COMPLETED",
+        "STOPPED",
+        "PAUSED",
+        "BLOCKED",
+        "CANCELLED",
+    }
+)
 
 
 def _load_yaml(text: str) -> dict:
-    if yaml is not None:
-        return yaml.safe_load(text)
-    return _parse_yaml_basic(text)
+    parsed = _strict_load_yaml(text)
+    if parsed is None:
+        return {}
+    if not isinstance(parsed, dict):
+        raise YamlSyntaxError("YAML root must be a mapping")
+    return parsed
 
 
 def validate_loop(project_dir: Path) -> list[str]:
@@ -60,6 +62,7 @@ def validate_loop(project_dir: Path) -> list[str]:
             errors.append(f"{loop_dir.name}/env.json is invalid JSON: {e}")
 
     # Check loop.json
+    loop_id = ""
     loop_json_file = loop_dir / "loop.json"
     if not loop_json_file.is_file():
         errors.append(f"Missing {loop_dir.name}/loop.json")
@@ -69,19 +72,10 @@ def validate_loop(project_dir: Path) -> list[str]:
             for key in ["target", "status"]:
                 if key not in data:
                     errors.append(f"{loop_dir.name}/loop.json missing required key: '{key}'")
-            status_val = data.get("status", "")
-            valid_statuses = {
-                "ACTIVE",
-                "DONE",
-                "STOPPED",
-                "PAUSED",
-                "BLOCKED",
-                "in_progress",
-                "completed",
-                "blocked",
-            }
-            if status_val not in valid_statuses:
+            status_val = str(data.get("status", "")).strip()
+            if status_val.upper() not in VALID_LOOP_STATUSES:
                 errors.append(f"{loop_dir.name}/loop.json invalid status: {status_val}")
+            loop_id = str(data.get("loop_id") or "").strip()
         except Exception as e:
             errors.append(f"{loop_dir.name}/loop.json is invalid JSON: {e}")
 
@@ -96,7 +90,19 @@ def validate_loop(project_dir: Path) -> list[str]:
             )
     else:
         try:
-            json.loads(coverage_file.read_text(encoding="utf-8"))
+            cov_data = json.loads(coverage_file.read_text(encoding="utf-8"))
+            if isinstance(cov_data, dict):
+                cov_loop_id = str(cov_data.get("loop_id") or "").strip()
+                if (
+                    loop_id
+                    and cov_loop_id
+                    and cov_loop_id != "<loop-id>"
+                    and cov_loop_id != loop_id
+                ):
+                    errors.append(
+                        f"{loop_dir.name}/coverage.json loop_id ({cov_loop_id!r}) does not match "
+                        f"loop.json loop_id ({loop_id!r})"
+                    )
         except Exception as e:
             errors.append(f"{loop_dir.name}/coverage.json is invalid JSON: {e}")
 

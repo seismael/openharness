@@ -1,0 +1,10 @@
+{
+  "name": "openharness",
+  "version": "0.2.0",
+  "description": "Deterministic zero-compromise loop completeness and receipt verification lifecycle hooks.",
+  "logo": "assets/logo.svg",
+  "author": {
+    "name": "seismael"
+  },
+  "repository": "https://github.com/seismael/openharness"
+}

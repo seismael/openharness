@@ -110,9 +110,23 @@ and [project profile](references/project-profile.md).
   hypotheses and replenish the queue.
   Documentation notes mentioning "operator-gated" apply strictly to live production deployment;
   in headless simulation/EVAL, the engine has unrestricted authority to simulate and test anything.
-- **Coverage Guarantee**: Maintain the [coverage ledger](references/coverage-ledger.md):
-  every required front/sub-axis must reach a terminal status. A metric may not be blamed
-  while any required axis is unexamined.
+- **Coverage Guarantee & Ledger Identity**: Maintain the [coverage ledger](references/coverage-ledger.md):
+  `coverage.json` MUST carry the exact same `loop_id` as `loop.json`, and every required front/sub-axis
+  must reach a terminal status (`VERIFIED_SOUND`, `COVERED_EXHAUSTED`, `BLOCKED`, or `NOT_APPLICABLE`).
+  A metric may not be blamed while any required axis is unexamined, and a stale `coverage.json` from a
+  previous `loop_id` is never valid completion evidence.
+- **Canonical Loop Statuses, Ownership & Receipt-Gated Completion**:
+  - Keep `status: "ACTIVE"` in `loop.json` throughout execution (`IN_PROGRESS` and `RUNNING` are treated
+    as active aliases by the lifecycle guard; never invent ad-hoc status strings).
+  - Bind `owner_conversation_id` to the owning root conversation so parallel sessions in the same
+    repository never hijack or clobber each other.
+  - Never partition in-scope objectives into staged phases (`phase1_*`, `stage2_*`, `MVP`, or "follow-up"
+    deferrals). Deliver 100% of affected layers end-to-end in one unbroken loop.
+  - Before setting `status: "DONE"`, run `python3 ~/.agents/skills/loop/scripts/completeness_gate.py --project-dir . --run-gates`
+    to write HEAD-bound executable gate receipts (`.agents/loop/receipts.json`) and prove zero open issues,
+    zero open coverage axes, zero root scratch leftovers, and zero forbidden diff suppressions/stubs.
+  - On hosts supporting planner/executor pairing (such as Antigravity `Orchestrator`), pair a frontier
+    planner (`Carbon` or `Neon`) with a fast executor (`Helium`) for optimal reasoning depth per token.
 - **Evidence-Based Dispatch**: Choose the next move with the [dispatch policy](references/dispatch-policy.md)
   — defect > uncovered front > largest diagnosed gap > structural candidate > parameter
   (last) > hygiene. Reason from data, code, wiki, and prior outcomes; never act without grounds.
