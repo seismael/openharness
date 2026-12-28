@@ -351,7 +351,7 @@ class CompletenessGateTests(unittest.TestCase):
                 "CREATE TABLE IF NOT EXISTS fleet.edge_nodes (\n  node_id TEXT PRIMARY KEY\n);\n",
                 encoding="utf-8",
             )
-            svc_dir = root / "bin" / "demo-sensor" / "src"
+            svc_dir = root / "bin" / "demo-workload-sensor" / "src"
             svc_dir.mkdir(parents=True)
             (svc_dir / "main.rs").write_text(
                 'fn main() {\n    let _unused = Detector::new();\n    println!("ready");\n}\n',

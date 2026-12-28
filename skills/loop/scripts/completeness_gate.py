@@ -87,7 +87,7 @@ SQL_CREATE_TABLE_RE = re.compile(
     re.IGNORECASE,
 )
 SERVICE_BIN_DIR_RE = re.compile(
-    r"(?:^|/)(?:bin|cmd)/([A-Za-z0-9_]+-(?:daemon|server|relay|sensor|admission|webhook|ingest|gateway|proxy))/",
+    r"(?:^|/)(?:bin|cmd)/([A-Za-z0-9_-]+-(?:daemon|server|relay|sensor|admission|webhook|ingest|gateway|proxy))/",
     re.IGNORECASE,
 )
 SERVICE_RUNTIME_PRIMITIVES: tuple[str, ...] = (
