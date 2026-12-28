@@ -109,6 +109,53 @@ class LoopHookTests(unittest.TestCase):
             )
             self.assertEqual(dup, {})
 
+    def test_pre_invocation_archives_previous_done_loop_and_resets_coverage_on_new_loop(
+        self,
+    ) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            loop_dir = self._seed(root, status="DONE", owner="conv-old")
+            (loop_dir / "coverage.json").write_text(
+                json.dumps(
+                    {
+                        "loop_id": "ux-loop",
+                        "complete": True,
+                        "fronts": {"rail": {"status": "VERIFIED_SOUND"}},
+                    }
+                ),
+                encoding="utf-8",
+            )
+            (loop_dir / "receipts.json").write_text('{"ok": true}\n', encoding="utf-8")
+            (loop_dir / "STOP").write_text("", encoding="utf-8")
+
+            out = _invoke(
+                "PreInvocation",
+                {
+                    "invocationNum": 0,
+                    "initialNumSteps": 10,
+                    "conversationId": "conv-same-or-new",
+                    "rootConversationId": "conv-same-or-new",
+                    "lastUserInput": '<USER_REQUEST>/goal /loop "Execute AUDIT-01.md end to end"</USER_REQUEST>',
+                },
+                root,
+            )
+            self.assertIn("injectSteps", out)
+            self.assertFalse((loop_dir / "STOP").exists())
+            self.assertFalse((loop_dir / "receipts.json").exists())
+
+            archives = list((loop_dir / "archive").glob("ux-loop-*"))
+            self.assertEqual(len(archives), 1)
+            self.assertTrue((archives[0] / "loop.json").is_file())
+            self.assertTrue((archives[0] / "coverage.json").is_file())
+            self.assertTrue((archives[0] / "receipts.json").is_file())
+
+            new_loop = json.loads((loop_dir / "loop.json").read_text(encoding="utf-8"))
+            new_cov = json.loads((loop_dir / "coverage.json").read_text(encoding="utf-8"))
+            self.assertEqual(new_loop["status"], "ACTIVE")
+            self.assertEqual(new_loop["owner_conversation_id"], "conv-same-or-new")
+            self.assertEqual(new_loop["loop_id"], new_cov["loop_id"])
+            self.assertFalse(new_cov["complete"])
+
     def test_pre_invocation_ignores_plan_command_and_other_sessions(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)

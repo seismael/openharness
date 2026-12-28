@@ -23,6 +23,7 @@ from __future__ import annotations
 import argparse
 import json
 import re
+import shutil
 import sys
 from datetime import datetime, timezone
 from pathlib import Path
@@ -106,7 +107,58 @@ def handle_pre_invocation(payload: dict[str, Any], workspace: Path) -> dict[str,
             state["owner_conversation_id"] = conv_id
             mutated = True
         curr_status = str(state.get("status") or "").strip().upper()
-        if curr_status in {"IN_PROGRESS", "RUNNING"}:
+        if curr_status in COMPLETION_STATUSES:
+            now_dt = datetime.now(timezone.utc)
+            ts_compact = now_dt.strftime("%Y%m%dT%H%M%SZ")
+            now_iso = now_dt.strftime("%Y-%m-%dT%H:%M:%SZ")
+            prev_loop_id = str(state.get("loop_id") or "loop").strip() or "loop"
+            archive_dir = loop_dir / "archive" / f"{prev_loop_id}-{ts_compact}"
+            try:
+                archive_dir.mkdir(parents=True, exist_ok=True)
+                for fname in ("loop.json", "coverage.json", "receipts.json"):
+                    src_f = loop_dir / fname
+                    if src_f.is_file():
+                        shutil.copy2(src_f, archive_dir / fname)
+                old_receipts = loop_dir / "receipts.json"
+                if old_receipts.is_file():
+                    old_receipts.unlink()
+            except OSError:
+                pass
+            new_loop_id = f"{prev_loop_id}-{ts_compact.lower()}"
+            state["previous_loop_id"] = prev_loop_id
+            state["loop_id"] = new_loop_id
+            state["status"] = "ACTIVE"
+            raw_min = state.get("min_continuations", 2)
+            state["min_continuations"] = (
+                max(raw_min, 2) if isinstance(raw_min, int) and not isinstance(raw_min, bool) else 2
+            )
+            state["resume_pointer"] = {
+                "front": "loop_front_decomposition",
+                "axis": "initialize_and_execute_all_fronts",
+                "step_index": 0,
+            }
+            fresh_cov = {
+                "schema": "loop.coverage.v1",
+                "loop_id": new_loop_id,
+                "updated_at": now_iso,
+                "complete": False,
+                "open_defect": False,
+                "counts": {"verified_sound": 0, "covered_exhausted": 0, "open": 1},
+                "fronts": {
+                    "loop_front_decomposition": {
+                        "status": "OPEN",
+                        "evidence": "New /loop directive launched; decompose and complete 100% of target fronts.",
+                    }
+                },
+            }
+            try:
+                cov_tmp = (loop_dir / "coverage.json").with_suffix(".json.tmp")
+                cov_tmp.write_text(json.dumps(fresh_cov, indent=2) + "\n", encoding="utf-8")
+                cov_tmp.replace(loop_dir / "coverage.json")
+            except OSError:
+                pass
+            mutated = True
+        elif curr_status in {"IN_PROGRESS", "RUNNING", "STOPPED", "PAUSED"}:
             state["status"] = "ACTIVE"
             mutated = True
 
