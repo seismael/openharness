@@ -254,10 +254,13 @@ class CompletenessGateTests(unittest.TestCase):
                 v2["reasons"],
             )
 
-            # 3. Real diff-backed file touch + pre_existing item with verifying_test -> passes
+            # 3. Real diff-backed file touch (including dot-prefixed .github/) + pre_existing item -> passes
             (root / "src" / "app.ts").write_text(
                 "export const ok = 2;\nexport const fixed = true;\n", encoding="utf-8"
             )
+            gh_dir = root / ".github" / "workflows"
+            gh_dir.mkdir(parents=True)
+            (gh_dir / "ci.yml").write_text("name: ci\n", encoding="utf-8")
             (audit_dir / "EXECUTION_STATE.json").write_text(
                 json.dumps(
                     {
@@ -272,7 +275,7 @@ class CompletenessGateTests(unittest.TestCase):
                                 "id": "P0-01",
                                 "wave": 1,
                                 "status": "verified",
-                                "files_touched": ["src/app.ts"],
+                                "files_touched": ["./src/app.ts", ".github/workflows/ci.yml"],
                             },
                             {
                                 "id": "P0-02",
@@ -287,6 +290,7 @@ class CompletenessGateTests(unittest.TestCase):
                 ),
                 encoding="utf-8",
             )
+            subprocess.run(["git", "add", ".github/workflows/ci.yml"], cwd=str(root), check=True)
             run_and_record_gates(root)
             v3 = evaluate_completeness(root)
             self.assertTrue(v3["ok"], v3["reasons"])

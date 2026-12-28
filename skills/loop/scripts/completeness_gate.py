@@ -494,7 +494,7 @@ def verify_execution_ledger(
         for raw_p in touched:
             if not isinstance(raw_p, str) or not raw_p.strip():
                 continue
-            rel_p = raw_p.strip().lstrip("./")
+            rel_p = raw_p.strip().removeprefix("./")
             norm_paths.append(rel_p)
             if not (project_dir / rel_p).exists():
                 missing_paths.append(f"{item_id}:{rel_p}")
